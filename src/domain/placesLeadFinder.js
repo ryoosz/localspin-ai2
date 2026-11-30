@@ -884,18 +884,18 @@ function leadCompleteness(l) {
 }
 
 const EXPORT_COLUMNS = {
-  name: 'Nama Tempat',
-  category: 'Kategori',
-  address: 'Alamat',
-  phone: 'Telepon',
+  no: 'No Urut',
+  name: 'Nama Tempat Usaha',
+  email: 'Email Kontak',
+  phone: 'Nomor Telepon / WA',
   phoneInternational: 'Telepon (Internasional)',
-  email: 'Email',
-  website: 'Website',
-  openingHours: 'Jam Buka',
-  openNow: 'Buka Sekarang',
-  rating: 'Rating',
+  address: 'Alamat Lengkap',
+  category: 'Kategori Bisnis',
+  rating: 'Rating Bintang',
   reviewCount: 'Jumlah Ulasan',
-  priceLevel: 'Tingkat Harga',
+  website: 'Website / URL',
+  openingHours: 'Jam Operasional',
+  openNow: 'Buka Sekarang',
   businessStatus: 'Status Usaha',
   latitude: 'Latitude',
   longitude: 'Longitude',
@@ -912,8 +912,18 @@ function leadsToCsv(leads, columns = Object.keys(EXPORT_COLUMNS)) {
     return `"${s.replace(/"/g, '""')}"`;
   };
   const header = cols.map((c) => esc(EXPORT_COLUMNS[c])).join(',');
-  const rows = leads.map((l) => cols.map((c) => esc(c === 'openNow' ? (l.openNow === null ? '' : l.openNow ? 'Ya' : 'Tidak') : l[c])).join(','));
-  const footerCells = cols.map((_, idx) => (idx === 0 ? esc('Sumber data tempat: Google Maps') : '""')).join(',');
+  const rows = leads.map((l, idx) =>
+    cols
+      .map((c) => {
+        if (c === 'no') return esc(idx + 1);
+        if (c === 'openNow') return esc(l.openNow === null ? '' : l.openNow ? 'Ya' : 'Tidak');
+        if (c === 'latitude') return esc(l.location && l.location.latitude ? l.location.latitude : l.latitude);
+        if (c === 'longitude') return esc(l.location && l.location.longitude ? l.location.longitude : l.longitude);
+        return esc(l[c]);
+      })
+      .join(',')
+  );
+  const footerCells = cols.map((_, idx) => (idx === 0 ? esc(`Total Hasil Scraper: ${leads.length} tempat usaha | Sumber data tempat: Google Maps`) : '""')).join(',');
   return [header, ...rows, footerCells].join('\r\n');
 }
 

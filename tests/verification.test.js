@@ -1151,7 +1151,7 @@ test('14. P0, P1 & P2 Security, Session Cookie, RBAC, Lockout & SSRF Regression 
   process.env.NODE_ENV = 'production';
 
   try {
-    assert.equal(APP_VERSION, '1.22.0', 'Server APP_VERSION must be aligned to 1.22.0');
+    assert.equal(APP_VERSION, '1.22.1', 'Server APP_VERSION must be aligned to 1.22.1');
 
     // Production app instance with seedDemo disabled by default
     const { db, dispatch } = createAppServer({ dbPath: ':memory:' });

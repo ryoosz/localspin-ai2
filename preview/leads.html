@@ -1100,44 +1100,83 @@
 
       document.getElementById('btnExportLeadsCsv').addEventListener('click', () => {
         const list = getFilteredLeads();
+        if (!list.length) {
+          alert('Belum ada data tempat usaha untuk diekspor ke CSV. Silakan lakukan pencarian atau scraping terlebih dahulu.');
+          return;
+        }
+
+        const totalScraped = list.length;
+        const targetLocation = els.location.value || 'Indonesia';
+        const targetKeyword = els.keyword.value.split('/')[0].trim() || 'Bisnis';
+        const nowIso = new Date().toLocaleString('id-ID');
+
+        // Sumbu X: Entitas Kolom Utama Scraper (Nama, Email, No Telepon/WA, Alamat, Kategori, Rating, Ulasan, Website, Maps, dll.)
         const headers = [
-          'No',
-          'Nama_Tempat',
-          'Kategori',
-          'Daerah_Target',
-          'Alamat_Lengkap',
-          'No_Telepon',
+          'No_Urut',
+          'Nama_Tempat_Usaha',
           'Email_Kontak',
-          'Website',
-          'Status_Operasional',
-          'Buka_Sekarang',
-          'Jam_Buka',
-          'Rating',
+          'No_Telepon_WhatsApp',
+          'Alamat_Lengkap',
+          'Kota_Wilayah_Target',
+          'Kategori_Bisnis',
+          'Rating_Bintang',
           'Jumlah_Ulasan',
-          'Ulasan_Singkat',
+          'Website_URL',
+          'Jam_Operasional',
+          'Buka_Sekarang',
+          'Status_Bisnis',
           'Link_Google_Maps',
-          'Sumber_Data'
+          'Latitude',
+          'Longitude',
+          'Sumber_Scraper',
+          'Waktu_Scraping'
         ];
-        const rows = list.map((l, idx) => [
-          idx + 1,
-          l.name || '',
-          l.category || '',
-          els.location.value || '',
-          l.address || '',
-          l.phone || '',
-          l.email || '',
-          l.website || '',
-          l.businessStatus || 'OPERATIONAL',
-          l.openNow === null ? '-' : l.openNow ? 'Ya' : 'Tidak',
-          Array.isArray(l.openingHours) ? l.openingHours.join(' ; ') : l.openingHours || '-',
-          l.rating ?? '',
-          l.reviewCount ?? 0,
-          l.reviews && l.reviews[0] ? `${l.reviews[0].author} (${l.reviews[0].rating}*): ${l.reviews[0].text}` : '-',
-          l.googleMapsUri || '',
-          'Google Maps Places'
-        ]);
+
+        // Sumbu Y: Baris Data Vertikal (1 s.d Total Jumlah Tempat yang Discrape)
+        const rows = list.map((l, idx) => {
+          const lat = l.location && l.location.latitude ? l.location.latitude : (l.latitude || '');
+          const lon = l.location && l.location.longitude ? l.location.longitude : (l.longitude || '');
+          const openNowText = l.openNow === null ? 'Tidak Diketahui' : l.openNow ? 'Buka' : 'Tutup';
+          const hoursText = Array.isArray(l.openingHours) && l.openingHours.length
+            ? l.openingHours.join(' | ')
+            : (l.todayHours || '-');
+
+          return [
+            idx + 1, // Penomoran Urut Sumbu Y
+            l.name || '',
+            l.email || '',
+            l.phone || l.phoneInternational || '',
+            l.address || '',
+            targetLocation,
+            l.category || targetKeyword,
+            l.rating !== null && l.rating !== undefined ? Number(l.rating) : '',
+            l.reviewCount !== null && l.reviewCount !== undefined ? Number(l.reviewCount) : 0,
+            l.website || '',
+            hoursText,
+            openNowText,
+            l.businessStatus || 'OPERATIONAL',
+            l.googleMapsUri || '',
+            lat,
+            lon,
+            l.attribution || 'Google Maps Live Scraper',
+            nowIso
+          ];
+        });
+
+        // Baris Penutup: Ringkasan Total Data Sumbu Y
+        const summaryRow = [
+          `TOTAL SCRAPED: ${totalScraped} TEMPAT`,
+          `Target: "${targetKeyword}" di ${targetLocation}`,
+          `Total Email Valid: ${list.filter(x => x.email).length}`,
+          `Total Telepon Valid: ${list.filter(x => x.phone).length}`,
+          `Rating Rata-rata: ${(list.reduce((acc, x) => acc + (Number(x.rating) || 0), 0) / (list.filter(x => x.rating).length || 1)).toFixed(1)}`,
+          '', '', '', '', '', '', '', '', '', '', '', '', ''
+        ];
+        rows.push(summaryRow);
+
         const csv = window.LocalSpinClient.buildCleanCsvString(headers, rows);
-        window.LocalSpinClient.clientDownloadFile(`leads-${els.location.value.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8;');
+        const safeLoc = targetLocation.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        window.LocalSpinClient.clientDownloadFile(`leads-${safeLoc}-${totalScraped}-tempat-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8;');
       });
 
       // Automatic Region Cascade (38 Indonesian Provinces -> Kota/Kabupaten -> Kecamatan + Japan)
