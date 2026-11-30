@@ -1121,19 +1121,44 @@ function bindSyntaxHighlightOverlay(textareaEl, layerEl) {
   return sync;
 }
 
-async function apiRequest(endpoint, { method = 'GET', body = null, headers = {} } = {}) {
-  if (window.location.protocol === 'file:') {
+function getStoredActiveWorkspaceId() {
+  try {
+    return typeof localStorage !== 'undefined' ? (localStorage.getItem('wevo_active_workspace_id') || '') : '';
+  } catch {
+    return '';
+  }
+}
+
+function setStoredActiveWorkspaceId(workspaceId) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (workspaceId) localStorage.setItem('wevo_active_workspace_id', String(workspaceId));
+      else localStorage.removeItem('wevo_active_workspace_id');
+    }
+  } catch {
+    // ignore storage restriction
+  }
+}
+
+async function apiRequest(endpoint, { method = 'GET', body = null, headers = {}, skipAuthRedirect = false } = {}) {
+  if (window.location && window.location.protocol === 'file:') {
     return { ok: false, offline: true, error: 'Mode file:// lokal' };
   }
   try {
+    const activeWs = getStoredActiveWorkspaceId();
+    const mergedHeaders = {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      ...headers
+    };
+    if (activeWs && !mergedHeaders['X-Workspace-Id'] && !mergedHeaders['x-workspace-id']) {
+      mergedHeaders['X-Workspace-Id'] = activeWs;
+    }
+
     const opts = {
       method,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-user-id': 'usr_owner_a',
-        'x-workspace-id': 'wks_nusantara',
-        ...headers
-      },
+      credentials: 'same-origin',
+      headers: mergedHeaders,
       signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined
     };
     if (body !== null && method !== 'GET') {
@@ -1141,19 +1166,66 @@ async function apiRequest(endpoint, { method = 'GET', body = null, headers = {} 
     }
     const resp = await fetch(endpoint, opts);
     const data = await resp.json().catch(() => ({}));
+    if (
+      resp.status === 401 &&
+      !skipAuthRedirect &&
+      !String(endpoint).startsWith('/api/v1/auth/') &&
+      window.location &&
+      !/login\.html|register\.html/i.test(window.location.pathname || '')
+    ) {
+      const currentFile = (window.location.pathname || '/dashboard.html').split('/').pop() || 'dashboard.html';
+      window.location.href = `login.html?next=${encodeURIComponent(currentFile)}`;
+    }
     return { ok: resp.ok, status: resp.status, data };
   } catch (err) {
     return { ok: false, offline: true, error: err.message };
   }
 }
 
+async function logoutAppSession() {
+  await apiRequest('/api/v1/auth/logout', { method: 'POST', skipAuthRedirect: true });
+  setStoredActiveWorkspaceId('');
+  if (window.location) {
+    window.location.href = 'login.html';
+  }
+}
+
+async function enforceAppSessionGuard() {
+  if (!window.location || window.location.protocol === 'file:') {
+    return null;
+  }
+  const res = await apiRequest('/api/v1/auth/me', { method: 'GET', skipAuthRedirect: true });
+  if (res.status === 401) {
+    const currentFile = (window.location.pathname || '/dashboard.html').split('/').pop() || 'dashboard.html';
+    window.location.href = `login.html?next=${encodeURIComponent(currentFile)}`;
+    return null;
+  }
+  if (res.ok && res.data && res.data.authenticated) {
+    if (res.data.activeWorkspaceId) {
+      setStoredActiveWorkspaceId(res.data.activeWorkspaceId);
+    }
+    const navLoginLinks = document.querySelectorAll('a[href="login.html"]');
+    navLoginLinks.forEach((link) => {
+      const userName = (res.data.user && (res.data.user.fullName || res.data.user.email)) || 'Akun';
+      link.textContent = `👤 ${userName} (Keluar)`;
+      link.title = 'Klik untuk keluar dari sesi akun (Logout)';
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        logoutAppSession();
+      });
+    });
+    return res.data;
+  }
+  return null;
+}
+
 async function checkBackendHealth(badgeEl) {
-  const res = await apiRequest('/api/v1/health');
+  const res = await apiRequest('/api/v1/health', { skipAuthRedirect: true });
   if (badgeEl) {
     if (res.ok && res.data && res.data.status === 'healthy') {
       badgeEl.className = 'badge badge-pass';
       badgeEl.textContent = 'Backend API: Online';
-      badgeEl.title = `Server aktif (${res.data.version || '1.4.0'})`;
+      badgeEl.title = `Server aktif (${res.data.version || '1.21.1'})`;
     } else {
       badgeEl.className = 'badge badge-sim';
       badgeEl.textContent = 'Mode Client (Offline)';
@@ -2688,6 +2760,10 @@ window.LocalSpinClient = {
   normalizeGscSiteEntry,
   initWorkspaceLayoutControls,
   initQuickGuideAndScrollTop,
+  getStoredActiveWorkspaceId,
+  setStoredActiveWorkspaceId,
+  enforceAppSessionGuard,
+  logoutAppSession,
   apiRequest,
   checkBackendHealth,
   clientCopyText,

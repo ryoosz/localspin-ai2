@@ -2,15 +2,11 @@ const { DatabaseSync } = require('node:sqlite');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const fs = require('node:fs');
+const { hashPassword } = require('../auth');
 
 const MAX_IMAGES_PER_PROJECT = 99;
 
-function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
-  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
-  return `scrypt$${salt}$${derived}`;
-}
-
-function createDatabase(dbPath = ':memory:') {
+function createDatabase(dbPath = ':memory:', { seedDemo = process.env.WEVO_SEED_DEMO === '1' } = {}) {
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
@@ -24,7 +20,22 @@ function createDatabase(dbPath = ':memory:') {
       full_name TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'active',
+      failed_login_count INTEGER NOT NULL DEFAULT 0,
+      locked_until TEXT DEFAULT NULL,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      token_sha256 TEXT NOT NULL UNIQUE,
+      csrf_token TEXT NOT NULL,
+      ip_address TEXT NOT NULL DEFAULT '',
+      user_agent TEXT NOT NULL DEFAULT '',
+      expires_at TEXT NOT NULL,
+      revoked_at TEXT DEFAULT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
     CREATE TABLE IF NOT EXISTS workspaces (
@@ -167,11 +178,25 @@ function createDatabase(dbPath = ':memory:') {
     CREATE INDEX IF NOT EXISTS idx_project_images_proj ON project_images(project_id, workspace_id);
     CREATE INDEX IF NOT EXISTS idx_campaigns_workspace ON campaigns(workspace_id);
     CREATE INDEX IF NOT EXISTS idx_articles_workspace_campaign ON generated_articles(workspace_id, campaign_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token_sha256);
+    CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
   `);
 
-  const now = new Date().toISOString();
-  const existingUser = db.prepare('SELECT id FROM users WHERE id = ?').get('usr_owner_a');
-  if (!existingUser) {
+  // Safe schema migration for existing persistent SQLite databases on VPS / Render Disk
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!userCols.includes('failed_login_count')) {
+    db.exec('ALTER TABLE users ADD COLUMN failed_login_count INTEGER NOT NULL DEFAULT 0;');
+  }
+  if (!userCols.includes('locked_until')) {
+    db.exec('ALTER TABLE users ADD COLUMN locked_until TEXT DEFAULT NULL;');
+  }
+
+  // Legacy demo accounts are strictly disabled outside explicit test mode (WEVO_SEED_DEMO=1)
+  if (seedDemo) {
+    const now = new Date().toISOString();
+    const existingUser = db.prepare('SELECT id FROM users WHERE id = ?').get('usr_owner_a');
+    if (!existingUser) {
     const insertUser = db.prepare(
       'INSERT INTO users (id, email, full_name, password_hash, status, created_at) VALUES (?, ?, ?, ?, ?, ?)'
     );
@@ -273,6 +298,7 @@ function createDatabase(dbPath = ':memory:') {
         now
       );
     });
+    }
   }
 
   return db;
@@ -519,6 +545,28 @@ function listWorkspaceProjects(db, { workspaceId, userId }) {
   });
 }
 
+function consumeWorkspaceArticleQuotaAtomically(db, { workspaceId, count }) {
+  const needed = Math.max(0, Number(count) || 0);
+  if (needed === 0) return;
+  const upd = db
+    .prepare(
+      `UPDATE workspaces
+       SET articles_used = articles_used + ?
+       WHERE id = ? AND status = 'active' AND (articles_used + ?) <= monthly_article_quota`
+    )
+    .run(needed, workspaceId, needed);
+  if (!upd || Number(upd.changes || 0) === 0) {
+    const row = db
+      .prepare('SELECT monthly_article_quota, articles_used FROM workspaces WHERE id = ?')
+      .get(workspaceId);
+    const remaining = row ? Math.max(0, row.monthly_article_quota - row.articles_used) : 0;
+    const err = new Error(`Kuota artikel workspace tidak mencukupi (tersisa ${remaining}, dibutuhkan ${needed}).`);
+    err.status = 402;
+    err.code = 'QUOTA_EXCEEDED';
+    throw err;
+  }
+}
+
 function saveCampaignTransaction(db, { workspaceId, userId, projectId = null, topic, category, wilayah, jenisDaerah, kotaKabupaten, masterSpintax, batchResult }) {
   const auth = authorizeWorkspaceAction(db, {
     userId,
@@ -533,19 +581,13 @@ function saveCampaignTransaction(db, { workspaceId, userId, projectId = null, to
   }
 
   const countToCreate = batchResult.articles.length;
-  const remainingQuota = auth.membership.monthly_article_quota - auth.membership.articles_used;
-  if (countToCreate > remainingQuota) {
-    const err = new Error(`Kuota artikel workspace tidak mencukupi (tersisa ${remainingQuota}, dibutuhkan ${countToCreate}).`);
-    err.status = 402;
-    err.code = 'QUOTA_EXCEEDED';
-    throw err;
-  }
-
   const campaignId = `cmp_${crypto.randomBytes(6).toString('hex')}`;
   const now = new Date().toISOString();
 
   db.exec('BEGIN IMMEDIATE TRANSACTION;');
   try {
+    consumeWorkspaceArticleQuotaAtomically(db, { workspaceId, count: countToCreate });
+
     db.prepare(
       `INSERT INTO campaigns (
         id, workspace_id, project_id, created_by_user_id, topic, category, wilayah, jenis_daerah,
@@ -598,8 +640,6 @@ function saveCampaignTransaction(db, { workspaceId, userId, projectId = null, to
         now
       );
     }
-
-    db.prepare('UPDATE workspaces SET articles_used = articles_used + ? WHERE id = ?').run(countToCreate, workspaceId);
 
     db.prepare(
       `INSERT INTO audit_logs (id, workspace_id, actor_user_id, action, target_type, target_id, metadata_json, created_at)
@@ -782,6 +822,7 @@ module.exports = {
   MAX_IMAGES_PER_PROJECT,
   createDatabase,
   authorizeWorkspaceAction,
+  consumeWorkspaceArticleQuotaAtomically,
   saveProjectAndImages,
   getProjectWithImages,
   listWorkspaceProjects,

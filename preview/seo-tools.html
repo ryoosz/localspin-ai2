@@ -2010,6 +2010,13 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
     // Initialize
     renderTargetWebsites();
     renderPostingTasks();
+    if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+      fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+        .then((r) => {
+          if (r.status === 401) window.location.href = 'login.html?next=seo-tools.html';
+        })
+        .catch(() => {});
+    }
   </script>
 </body>
 </html>

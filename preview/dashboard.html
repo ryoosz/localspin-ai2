@@ -4181,22 +4181,16 @@ if __name__ == '__main__':
         const statusEl = document.getElementById('gscStatusMessage');
         statusEl.textContent = `Menghubungi server /api/v1/gsc/submit untuk ${sites.length} website...`;
         try {
-          const resp = await fetch('/api/v1/gsc/submit', {
+          const res = await window.LocalSpinClient.apiRequest('/api/v1/gsc/submit', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-User-Id': 'usr_owner_a',
-              'X-Workspace-Id': 'wks_nusantara'
-            },
-            body: JSON.stringify({
+            body: {
               siteUrl: sites[0].propertyUrl,
               sitemapUrl: sites[0].sitemapUrl,
               sites: sites.map((s) => ({ siteUrl: s.propertyUrl, sitemapUrl: s.sitemapUrl }))
-            })
+            }
           });
-          const data = await resp.json();
-          statusEl.style.color = resp.ok ? 'var(--status-pass-text)' : '#b45309';
-          statusEl.textContent = data.message || 'Selesai.';
+          statusEl.style.color = res.ok ? 'var(--status-pass-text)' : '#b45309';
+          statusEl.textContent = (res.data && res.data.message) || 'Selesai.';
         } catch {
           statusEl.style.color = '#b45309';
           statusEl.textContent = 'Mode File Statis: Unduh sitemap.xml dan gsc_automation.py di atas, lalu jalankan "python gsc_automation.py" setelah menyiapkan service-account-key.json.';
@@ -4859,6 +4853,9 @@ if __name__ == '__main__':
       window.LocalSpinClient.initWorkspaceLayoutControls();
       window.LocalSpinClient.initQuickGuideAndScrollTop();
       window.LocalSpinClient.checkBackendHealth(document.getElementById('backendStatusBadge'));
+      if (window.LocalSpinClient.enforceAppSessionGuard) {
+        window.LocalSpinClient.enforceAppSessionGuard();
+      }
       
       // ==========================================================
       // 6-CHECKPOINT SEQUENTIAL PIPELINE & HOVER INPUT CONTROLLER

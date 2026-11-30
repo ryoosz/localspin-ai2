@@ -10,17 +10,8 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="index.html" class="wevo-logo-wrap" aria-label="wevo.biz.id Beranda">
-        <div class="wevo-logo-icon">
-          <svg width="22" height="22" viewBox="0 0 36 36" fill="none">
-            <defs>
-              <linearGradient id="wevoGradAll" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#10b981" />
-                <stop offset="100%" stop-color="#38bdf8" />
-              </linearGradient>
-            </defs>
-            <path d="M6 10L12 26L18 14L24 26L30 10" stroke="url(#wevoGradAll)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
-            <circle cx="18" cy="14" r="2.5" fill="#38bdf8" />
-          </svg>
+        <div class="wevo-logo-icon" title="wevo.biz.id Chameleon Mascot">
+          <img src="assets/wevo-logo.svg" alt="wevo.biz.id Mascot Logo" width="34" height="34" style="display: block; width: 100%; height: 100%; object-fit: contain;" />
         </div>
         <span class="wevo-logo-text">wevo<span>.biz.id</span></span>
       </a>
@@ -362,7 +353,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>wevo.biz.id v1.4.0</strong> &mdash; B2B Commodity Email Spintax &amp; Random Drip Scheduler.
+        <strong>wevo.biz.id v1.21.1</strong> &mdash; B2B Commodity Email Spintax &amp; Random Drip Scheduler.
       </div>
       <div style="display: flex; gap: 1.25rem;">
         <a href="index.html">Beranda</a>
@@ -758,13 +749,18 @@
         const recipients = parseRecipients();
         const mode = document.querySelector('input[name="scheduleMode"]:checked').value;
         try {
+          const activeWs = window.LocalSpinClient && window.LocalSpinClient.getStoredActiveWorkspaceId
+            ? window.LocalSpinClient.getStoredActiveWorkspaceId()
+            : '';
+          const reqHeaders = {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          };
+          if (activeWs) reqHeaders['X-Workspace-Id'] = activeWs;
           const resp = await fetch('/api/v1/email-campaigns', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-User-Id': 'usr_owner_a',
-              'X-Workspace-Id': 'wks_nusantara'
-            },
+            credentials: 'same-origin',
+            headers: reqHeaders,
             body: JSON.stringify({
               recipients,
               senders: sendersList,
@@ -992,6 +988,9 @@
       current5EmailParts = generateStructured5EmailParts(getEmailQuizCfg());
       render5EmailPartsGrid();
       refreshEmailMasterPromptUI();
+      if (window.LocalSpinClient && window.LocalSpinClient.enforceAppSessionGuard) {
+        window.LocalSpinClient.enforceAppSessionGuard();
+      }
     })();
   </script>
 </body>

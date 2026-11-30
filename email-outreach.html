@@ -353,7 +353,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>wevo.biz.id v1.4.0</strong> &mdash; B2B Commodity Email Spintax &amp; Random Drip Scheduler.
+        <strong>wevo.biz.id v1.21.1</strong> &mdash; B2B Commodity Email Spintax &amp; Random Drip Scheduler.
       </div>
       <div style="display: flex; gap: 1.25rem;">
         <a href="index.html">Beranda</a>
@@ -749,13 +749,18 @@
         const recipients = parseRecipients();
         const mode = document.querySelector('input[name="scheduleMode"]:checked').value;
         try {
+          const activeWs = window.LocalSpinClient && window.LocalSpinClient.getStoredActiveWorkspaceId
+            ? window.LocalSpinClient.getStoredActiveWorkspaceId()
+            : '';
+          const reqHeaders = {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          };
+          if (activeWs) reqHeaders['X-Workspace-Id'] = activeWs;
           const resp = await fetch('/api/v1/email-campaigns', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-User-Id': 'usr_owner_a',
-              'X-Workspace-Id': 'wks_nusantara'
-            },
+            credentials: 'same-origin',
+            headers: reqHeaders,
             body: JSON.stringify({
               recipients,
               senders: sendersList,
@@ -983,6 +988,9 @@
       current5EmailParts = generateStructured5EmailParts(getEmailQuizCfg());
       render5EmailPartsGrid();
       refreshEmailMasterPromptUI();
+      if (window.LocalSpinClient && window.LocalSpinClient.enforceAppSessionGuard) {
+        window.LocalSpinClient.enforceAppSessionGuard();
+      }
     })();
   </script>
 </body>

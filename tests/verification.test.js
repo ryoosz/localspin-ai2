@@ -32,7 +32,43 @@ const {
   getCommodityTemplate,
   buildEmailOutreachQueue
 } = require('../src/domain/emailOutreachEngine');
-const { createAppServer, APP_IDENTITY } = require('../src/server');
+const { createAppServer, APP_IDENTITY, APP_VERSION } = require('../src/server');
+
+async function createSeededSessionApp() {
+  const app = createAppServer({ dbPath: ':memory:', seedDemo: true });
+  const loginAndGetCookie = async (email, password) => {
+    const r = await app.dispatch({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      body: { email, password }
+    });
+    assert.equal(r.status, 200);
+    const setCookie = r.headers.get('set-cookie') || '';
+    return setCookie.split(';')[0];
+  };
+
+  const ownerCookie = await loginAndGetCookie('founder@nusantaraseo.id', 'DemoPass#2026');
+  const viewerCookie = await loginAndGetCookie('viewer@nusantaraseo.id', 'DemoPass#2026');
+  const ownerBCookie = await loginAndGetCookie('ceo@mitradigital.co.id', 'DemoPass#2026');
+
+  async function dispatch(req = {}) {
+    const hdrs = { ...(req.headers || {}) };
+    const hintUser = hdrs['X-User-Id'] || hdrs['x-user-id'] || '';
+    delete hdrs['X-User-Id'];
+    delete hdrs['x-user-id'];
+    if (!hdrs.Cookie && !hdrs.cookie) {
+      hdrs.Cookie =
+        hintUser === 'usr_viewer_a'
+          ? viewerCookie
+          : hintUser === 'usr_owner_b'
+            ? ownerBCookie
+            : ownerCookie;
+    }
+    return app.dispatch({ ...req, headers: hdrs });
+  }
+
+  return { ...app, dispatch, rawDispatch: app.dispatch, ownerCookie, viewerCookie, ownerBCookie };
+}
 
 test('L2 - Nested Spintax Engine resolves multi-level options and counts permutations accurately', () => {
   const sample = '{Halo|Selamat {Pagi|Siang|Sore}} warga {{kecamatan}} di {{label_kota_kabupaten}}!';
@@ -168,14 +204,14 @@ test('L2 - Project Multi-Image Pool (up to 99 images), Topic-Matched Image Title
 });
 
 test('L3 & L5 - Project A (99 Images) vs Project B (99 Images) Persistence, Multi-Tenant Isolation, & Auto-Spin API', async () => {
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
 
-  // 1. Health & Version 1.2.0 check
+  // 1. Health & Version 1.21.1 check
   const healthRes = await dispatch({ method: 'GET', url: '/api/v1/health' });
   assert.equal(healthRes.status, 200);
   const healthData = await healthRes.json();
   assert.equal(healthData.appIdentity, APP_IDENTITY);
-  assert.equal(healthData.version, '1.4.0');
+  assert.equal(healthData.version, '1.21.1');
   assert.equal(healthData.maxImagesPerProject, 99);
 
   // 2. Save 99 images for Project A and 99 images for Project B independently
@@ -369,7 +405,7 @@ test('L2 & L3 - Google Places Lead Finder: Official API Pagination, SSRF Guard, 
   assert.ok(csvOut.includes('Sumber data tempat: Google Maps'));
 
   // 6. Server Endpoints: RBAC on /api/v1/leads/search, /api/v1/leads/filter, and /leads.html
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
   const viewerLeadRes = await dispatch({
     method: 'POST',
     url: '/api/v1/leads/search',
@@ -464,7 +500,7 @@ test('L2 & L3 - B2B Commodity Email Spintax, Multi-Sender Rotation, Random Drip 
   assert.ok(blastResult.summary.totalEstimatedDurationMinutes < 0.1, 'Blast mode must schedule within seconds');
 
   // 4. Server Persistence, RBAC & Cross-Tenant Isolation (Anti-IDOR)
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
 
   const viewerRes = await dispatch({
     method: 'POST',
@@ -528,7 +564,7 @@ test('L2 & L3 - Custom WhatsApp Greeting, Sitemap XML Generator & GSC Submit End
   assert.ok(xml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'));
   assert.ok(xml.includes(`https://www.domainanda.com/${batch.articles[0].slug}`));
 
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
 
   const sitemapRes = await dispatch({
     method: 'POST',
@@ -587,8 +623,7 @@ test('L2 & L3 - SEO Tools: Competitor Backlink Spy & 4-Stage Clone Pipeline (Scr
   assert.ok(plan.submissionTasks[0].readyToPostContent.plainPreview.includes('https://wevo.biz.id'));
 
   // 3. API Endpoints
-  const { createAppServer } = require('../src/server');
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
 
   const apiBacklinkRes = await dispatch({
     method: 'POST',
@@ -615,8 +650,7 @@ test('L2 & L3 - SEO Tools: Competitor Backlink Spy & 4-Stage Clone Pipeline (Scr
 });
 
 test('L2 & L3 - SEO Tools Suite: Zombie Blog Hunter, Multi-Engine Indexing, Drip-Feed, SERP/Rank Tracking, & Free Utilities', async () => {
-  const { createAppServer } = require('../src/server');
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
 
   // 1. Dead-Web & Website Zombie Hunter API (Linkmortem & Crawlora Engine)
   const zombieRes = await dispatch({
@@ -793,7 +827,7 @@ test('L2 & L3 - SEO Tools Suite: Zombie Blog Hunter, Multi-Engine Indexing, Drip
 });
 
 test('L2 & L3 - Backlink-Miner Suite: Broken Link Discovery, Competitor Mining, Guest Post Hunting, Scoring Formula & Outreach SOP', async () => {
-  const { dispatch } = createAppServer();
+  const { dispatch } = await createSeededSessionApp();
 
   // Test full Backlink-Miner pipeline via POST /api/v1/seo-tools/backlink-miner
   const minerRes = await dispatch({
@@ -844,7 +878,7 @@ test('L2 & L3 - Backlink-Miner Suite: Broken Link Discovery, Competitor Mining, 
 });
 
 test('L2 & L3 - Clean [BAGIAN 01..09] Stripping, Configurable Image/WA/Link Layout, & Phone (tel:) + Email (mailto:) Hyperlinks', async () => {
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
 
   const noisyArticle = `
 [ BAGIAN 01 ]
@@ -996,7 +1030,7 @@ test('L2 & L3 - Section 1B Mini-Prompt Keyword Research, Auto-Extraction of Sema
   assert.ok(fourStage.stage4.includes('Tim Koki Profesional'));
 
   // Verify dashboard.html exposes all 1B mini-prompt & checklist elements + 4-Stage bridge
-  const { dispatch } = createAppServer({ dbPath: ':memory:' });
+  const { dispatch } = await createSeededSessionApp();
   const dashRes = await dispatch({ method: 'GET', url: '/dashboard.html' });
   assert.equal(dashRes.status, 200);
   const dashHtml = await dashRes.text();
@@ -1109,4 +1143,205 @@ test('L2 & L3 - Section 1B Mini-Prompt Keyword Research, Auto-Extraction of Sema
   assert.ok(xlsxRawText.includes('Daftar Artikel Spin'), 'XLSX must include Sheet 1 Daftar Artikel Spin');
   assert.ok(xlsxRawText.includes('Rekap Spin Daerah'), 'XLSX must include Sheet 2 Rekap Spin Daerah');
   assert.ok(xlsxRawText.includes('Jasa Catering Prasmanan di Kecamatan Coblong'), 'XLSX cells must contain spun article titles');
+});
+
+test('14. P0, P1 & P2 Security, Session Cookie, RBAC, Lockout & SSRF Regression (v1.21.1)', async () => {
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+
+  try {
+    assert.equal(APP_VERSION, '1.21.1', 'Server APP_VERSION must be aligned to 1.21.1');
+
+    // Production app instance with seedDemo disabled by default
+    const { db, dispatch } = createAppServer({ dbPath: ':memory:' });
+
+    // 1. Legacy demo accounts must NOT exist in production mode
+    const demoLoginRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      body: { email: 'founder@nusantaraseo.id', password: 'DemoPass#2026' }
+    });
+    assert.equal(demoLoginRes.status, 401, 'Demo account must not exist when WEVO_SEED_DEMO is not set');
+
+    // 2. Unauthenticated private routes must return 401 even when spoofed X-User-Id header is supplied
+    const spoofUnauthRes = await dispatch({
+      method: 'GET',
+      url: '/api/v1/projects',
+      headers: { 'X-User-Id': 'usr_owner_a', 'X-Workspace-Id': 'wks_nusantara' }
+    });
+    assert.equal(spoofUnauthRes.status, 401, 'Private endpoint must reject unauthenticated requests despite X-User-Id header');
+
+    const unauthSpinRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/spintax/auto-spin',
+      headers: { 'X-User-Id': 'usr_owner_a' },
+      body: { rawArticle: 'Jasa catering prasmanan terbaik dan higienis di Bandung.' }
+    });
+    assert.equal(unauthSpinRes.status, 401, 'Auto-spin endpoint must require authenticated session');
+
+    // 3. Register User A -> verify HttpOnly + SameSite=Lax + Secure cookie & hashed token at rest
+    const regARes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      headers: { Host: 'wevo.biz.id', Origin: 'https://wevo.biz.id' },
+      body: {
+        email: 'owner.a@wevo.biz.id',
+        fullName: 'Owner Alpha',
+        password: 'StrongPassword#2026!',
+        workspaceName: 'Alpha SEO Workspace'
+      }
+    });
+    assert.equal(regARes.status, 201, 'Registration must succeed with 201');
+    const regAData = await regARes.json();
+    assert.equal(regAData.authenticated, true);
+    const setCookieA = regARes.headers.get('set-cookie') || '';
+    assert.ok(setCookieA.includes('HttpOnly'), 'Session cookie must include HttpOnly');
+    assert.ok(setCookieA.includes('SameSite=Lax'), 'Session cookie must include SameSite=Lax');
+    assert.ok(setCookieA.includes('Secure'), 'Session cookie must include Secure when NODE_ENV=production');
+
+    const cookiePairA = setCookieA.split(';')[0];
+    const rawTokenA = cookiePairA.split('=')[1];
+    assert.ok(rawTokenA && rawTokenA.startsWith('wevo_'), 'Opaque session token must use wevo_ prefix');
+
+    const storedSessions = db.prepare('SELECT * FROM sessions').all();
+    assert.equal(storedSessions.length, 1);
+    assert.equal(storedSessions[0].token_sha256.length, 64, 'DB must store 64-char SHA-256 hex digest');
+    assert.notEqual(storedSessions[0].token_sha256, rawTokenA, 'Raw token must NEVER be stored in SQLite');
+    assert.ok(!JSON.stringify(storedSessions[0]).includes(rawTokenA), 'Raw token must not appear anywhere in session row');
+
+    // 4. Cross-Origin CSRF check must reject state-changing POST from foreign Origin
+    const csrfBlockedRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/projects',
+      headers: {
+        Cookie: cookiePairA,
+        Host: 'wevo.biz.id',
+        Origin: 'https://evil-attacker.example'
+      },
+      body: { name: 'Injected Project' }
+    });
+    assert.equal(csrfBlockedRes.status, 403, 'Cross-origin POST must be blocked by CSRF check');
+    const csrfBody = await csrfBlockedRes.json();
+    assert.equal(csrfBody.code, 'CSRF_ORIGIN_MISMATCH');
+
+    // 5. Register User B and verify Anti-IDOR / Anti-Spoofing isolation against Workspace A
+    const regBRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      body: {
+        email: 'owner.b@mitra.co.id',
+        fullName: 'Owner Bravo',
+        password: 'BravoPassword#2026!',
+        workspaceName: 'Bravo Workspace'
+      }
+    });
+    assert.equal(regBRes.status, 201);
+    const cookiePairB = (regBRes.headers.get('set-cookie') || '').split(';')[0];
+
+    const crossTenantRes = await dispatch({
+      method: 'GET',
+      url: '/api/v1/projects',
+      headers: {
+        Cookie: cookiePairB,
+        'X-User-Id': regAData.user.id,
+        'X-Workspace-Id': regAData.activeWorkspaceId
+      }
+    });
+    assert.equal(crossTenantRes.status, 403, 'User B must be forbidden from accessing Workspace A even if spoofing X-User-Id');
+
+    // 6. Viewer RBAC read-only enforcement across all non-GET endpoints
+    const regViewerRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/auth/register',
+      body: {
+        email: 'viewer.only@wevo.biz.id',
+        fullName: 'Read Only Viewer',
+        password: 'ViewerPassword#2026!'
+      }
+    });
+    assert.equal(regViewerRes.status, 201);
+    const viewerData = await regViewerRes.json();
+    const viewerCookie = (regViewerRes.headers.get('set-cookie') || '').split(';')[0];
+    // Add viewer user as 'viewer' role inside Workspace A
+    db.prepare(
+      'INSERT INTO workspace_memberships (id, workspace_id, user_id, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run('mem_test_viewer_a', regAData.activeWorkspaceId, viewerData.user.id, 'viewer', 'active', new Date().toISOString());
+
+    const viewerGetRes = await dispatch({
+      method: 'GET',
+      url: '/api/v1/projects',
+      headers: { Cookie: viewerCookie, 'X-Workspace-Id': regAData.activeWorkspaceId }
+    });
+    assert.equal(viewerGetRes.status, 200, 'Viewer must be allowed GET read access');
+
+    const viewerPostSpinRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/spintax/auto-spin',
+      headers: { Cookie: viewerCookie, 'X-Workspace-Id': regAData.activeWorkspaceId },
+      body: { rawArticle: 'Jasa catering prasmanan terbaik untuk acara kantor.' }
+    });
+    assert.equal(viewerPostSpinRes.status, 403, 'Viewer must be blocked from POST /api/v1/spintax/auto-spin');
+
+    // 7. Bad password (401) & Account Lockout after 5 failed attempts (423 ACCOUNT_LOCKED)
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const badLogin = await dispatch({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        body: { email: 'owner.a@wevo.biz.id', password: `WrongPass#${attempt}` }
+      });
+      assert.equal(badLogin.status, 401, `Failed login attempt #${attempt} must return 401`);
+    }
+    const lockedLogin = await dispatch({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      body: { email: 'owner.a@wevo.biz.id', password: 'StrongPassword#2026!' }
+    });
+    assert.equal(lockedLogin.status, 423, '6th login attempt even with valid password must return 423 while locked');
+    const lockedJson = await lockedLogin.json();
+    assert.equal(lockedJson.code, 'ACCOUNT_LOCKED');
+
+    // 8. SSRF protection on Redirect Checker & Mass Ping private/metadata IP targets
+    const ssrfRedirectRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/seo-tools/free/redirect-checker',
+      headers: { Cookie: cookiePairA },
+      body: { url: 'http://127.0.0.1:8080/admin' }
+    });
+    assert.equal(ssrfRedirectRes.status, 400, 'Redirect checker must block loopback SSRF target');
+
+    const ssrfPingRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/gsc/mass-ping',
+      headers: { Cookie: cookiePairA },
+      body: { urls: ['http://169.254.169.254/latest/meta-data/'] }
+    });
+    assert.equal(ssrfPingRes.status, 400, 'Mass ping must strip/reject cloud metadata SSRF URL');
+
+    // 9. Static file allowlist must block internal source and database files
+    const blockedSrcRes = await dispatch({ method: 'GET', url: '/src/server.js' });
+    assert.equal(blockedSrcRes.status, 404, 'Static server must not expose /src/server.js');
+    const blockedEnvRes = await dispatch({ method: 'GET', url: '/.env' });
+    assert.ok([403, 404].includes(blockedEnvRes.status), 'Static server must block dotfiles like /.env');
+
+    // 10. Logout revokes session in SQLite immediately
+    const logoutRes = await dispatch({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      headers: { Cookie: cookiePairA }
+    });
+    assert.equal(logoutRes.status, 200);
+
+    const replayMeRes = await dispatch({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { Cookie: cookiePairA }
+    });
+    assert.equal(replayMeRes.status, 401, 'Replaying logged-out session cookie must return 401');
+  } finally {
+    if (prevNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = prevNodeEnv;
+    }
+  }
 });

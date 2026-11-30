@@ -513,24 +513,24 @@ async function assertPublicHttpUrl(rawUrl, { resolveDns = true } = {}) {
   try {
     u = new URL(rawUrl);
   } catch {
-    throw Object.assign(new Error('URL website tidak valid.'), { code: 'INVALID_URL' });
+    throw Object.assign(new Error('URL website tidak valid.'), { status: 400, code: 'INVALID_URL' });
   }
   if (!['http:', 'https:'].includes(u.protocol)) {
-    throw Object.assign(new Error('Hanya URL http/https yang diizinkan.'), { code: 'BLOCKED_PROTOCOL' });
+    throw Object.assign(new Error('Hanya URL http/https yang diizinkan.'), { status: 400, code: 'BLOCKED_PROTOCOL' });
   }
   if (u.port && !['80', '443'].includes(u.port)) {
-    throw Object.assign(new Error('Port non-standar diblokir.'), { code: 'BLOCKED_PORT' });
+    throw Object.assign(new Error('Port non-standar diblokir.'), { status: 400, code: 'BLOCKED_PORT' });
   }
   const host = u.hostname.replace(/^\[|\]$/g, '');
   if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
-    throw Object.assign(new Error('Host internal diblokir.'), { code: 'BLOCKED_HOST' });
+    throw Object.assign(new Error('Host internal diblokir.'), { status: 400, code: 'BLOCKED_HOST' });
   }
   if (net.isIP(host)) {
-    if (isPrivateIp(host)) throw Object.assign(new Error('IP privat diblokir.'), { code: 'BLOCKED_HOST' });
+    if (isPrivateIp(host)) throw Object.assign(new Error('IP privat diblokir.'), { status: 400, code: 'BLOCKED_HOST' });
   } else if (resolveDns) {
     const addrs = await dns.lookup(host, { all: true });
     if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) {
-      throw Object.assign(new Error('Host mengarah ke IP privat, diblokir.'), { code: 'BLOCKED_HOST' });
+      throw Object.assign(new Error('Host mengarah ke IP privat, diblokir.'), { status: 400, code: 'BLOCKED_HOST' });
     }
   }
   return u;

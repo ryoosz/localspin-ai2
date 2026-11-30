@@ -350,7 +350,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong>wevo.biz.id v1.3.0</strong> &mdash; Data tempat: Google Maps (via Places API resmi).
+        <strong>wevo.biz.id v1.21.1</strong> &mdash; Data tempat: Google Maps (via Places API resmi).
       </div>
       <div style="display: flex; gap: 1.25rem;">
         <a href="index.html">Beranda</a>
@@ -994,13 +994,18 @@
         const googlePlacesKey = isGoogleKey ? userKey : '';
 
         try {
+          const activeWs = window.LocalSpinClient && window.LocalSpinClient.getStoredActiveWorkspaceId
+            ? window.LocalSpinClient.getStoredActiveWorkspaceId()
+            : '';
+          const reqHeaders = {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          };
+          if (activeWs) reqHeaders['X-Workspace-Id'] = activeWs;
           const resp = await fetch('/api/v1/leads/search', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-User-Id': 'usr_owner_a',
-              'X-Workspace-Id': 'wks_nusantara'
-            },
+            credentials: 'same-origin',
+            headers: reqHeaders,
             body: JSON.stringify({
               keyword: els.keyword.value,
               location: els.location.value,
@@ -1218,6 +1223,9 @@
       if (window.LocalSpinClient && window.LocalSpinClient.initWorkspaceLayoutControls) {
         window.LocalSpinClient.initWorkspaceLayoutControls({ storageKey: 'localspin_leads_sidebar_width' });
         window.LocalSpinClient.initQuickGuideAndScrollTop();
+        if (window.LocalSpinClient.enforceAppSessionGuard) {
+          window.LocalSpinClient.enforceAppSessionGuard();
+        }
       }
       renderLeads();
     })();

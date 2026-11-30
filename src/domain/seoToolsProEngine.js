@@ -8,6 +8,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { URL } = require('node:url');
+const { assertPublicHttpUrl } = require('./placesLeadFinder');
 
 const DEAD_WEB_PLATFORMS = {
   ALL_TLD: 'Semua Domain TLD Expired (.com, .biz.id, .id, .co.id, .net, .org, .my.id)',
@@ -37,12 +38,13 @@ function fetchHttpHeadOrGet(targetUrl, { method = 'HEAD', timeout = 4500, maxHop
     if (!currentUrl.startsWith('http')) currentUrl = `https://${currentUrl}`;
     const hops = [];
 
-    function makeReq(urlStr, hopCount) {
+    async function makeReq(urlStr, hopCount) {
       if (hopCount > maxHops) {
         return resolve({ success: true, hops, finalUrl: urlStr, error: 'MAX_HOPS_EXCEEDED' });
       }
 
       try {
+        await assertPublicHttpUrl(urlStr, { resolveDns: true });
         const parsed = new URL(urlStr);
         const client = parsed.protocol === 'https:' ? https : http;
         const req = client.request(
@@ -225,6 +227,7 @@ function huntDeadWebsites({ keyword = 'panel surya', platform = 'ALL_TLD', minDa
   }
 
   return {
+    executionMode: 'simulation',
     queryKeyword: keyword,
     platform: DEAD_WEB_PLATFORMS[platform] || platform,
     totalFound: results.length,
@@ -505,8 +508,9 @@ function checkBulkSitePages({ domain = 'wevo.biz.id', estimatedPages = 50 }) {
  * 9. Free Tool: Redirect Chain Checker (Sync & Live fallback)
  */
 async function inspectRedirectChain(inputUrl) {
-  let cleanUrl = inputUrl.trim();
+  let cleanUrl = String(inputUrl || '').trim();
   if (!cleanUrl.startsWith('http')) cleanUrl = `https://${cleanUrl}`;
+  await assertPublicHttpUrl(cleanUrl, { resolveDns: false });
 
   const live = await fetchHttpHeadOrGet(cleanUrl, { timeout: 3500 });
   if (live.success && live.hops && live.hops.length > 0) {
@@ -559,6 +563,7 @@ async function checkNoindexMeta({ url = '', htmlContent = '', headers = {} }) {
   }
 
   if (!htmlContent && url && url.startsWith('http')) {
+    await assertPublicHttpUrl(url, { resolveDns: false });
     const live = await fetchHttpHeadOrGet(url, { timeout: 3000 });
     if (live.success && live.headers && live.headers['x-robots-tag']) {
       hasHeaderNoindex = /noindex/i.test(live.headers['x-robots-tag']);
@@ -589,6 +594,7 @@ async function check404Errors({ urls = [] }) {
     valid.map(async (u, i) => {
       let clean = u;
       if (!clean.startsWith('http')) clean = `https://${clean}`;
+      await assertPublicHttpUrl(clean, { resolveDns: false });
       const start = Date.now();
       const live = await fetchHttpHeadOrGet(clean, { timeout: 2500 });
       const elapsed = Date.now() - start;
@@ -754,6 +760,7 @@ ${generatedSlugs
 
   return {
     success: true,
+    executionMode: 'simulation_queue',
     postMode: mode,
     totalSlotsDispatched: activeSlots.length,
     totalArticlesQueued: tasks.length,

@@ -71,6 +71,7 @@ const {
   MAX_IMAGES_PER_PROJECT,
   createDatabase,
   authorizeWorkspaceAction,
+  consumeWorkspaceArticleQuotaAtomically,
   saveProjectAndImages,
   getProjectWithImages,
   listWorkspaceProjects,
@@ -89,11 +90,23 @@ const {
   saveEmailCampaignToMongo,
   getEmailCampaignFromMongo
 } = require('./db/mongoStore');
+const {
+  SESSION_COOKIE_NAME,
+  parseCookies,
+  buildSessionSetCookie,
+  checkAuthRateLimit,
+  verifySameOriginCsrf,
+  createSession,
+  revokeSessionByToken,
+  resolveSessionFromRequest,
+  registerUserAccount,
+  authenticateUserLogin
+} = require('./auth');
 
 const APP_IDENTITY = 'LocalSpin-AI-SaaS';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.21.1';
 
-function sendJson(res, status, payload, requestId) {
+function sendJson(res, status, payload, requestId, extraHeaders = {}) {
   const body = JSON.stringify({ ...payload, requestId });
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -101,7 +114,9 @@ function sendJson(res, status, payload, requestId) {
     'X-Request-Id': requestId,
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'SAMEORIGIN',
-    'Cache-Control': 'no-store'
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Cache-Control': 'no-store',
+    ...extraHeaders
   });
   res.end(body);
 }
@@ -131,9 +146,10 @@ function parseJsonBody(req, maxBytes = 512 * 1024) {
   });
 }
 
-function createAppServer({ dbPath = ':memory:' } = {}) {
-  const db = createDatabase(dbPath);
+function createAppServer({ dbPath = ':memory:', seedDemo = process.env.WEVO_SEED_DEMO === '1' } = {}) {
+  const db = createDatabase(dbPath, { seedDemo });
   const previewDir = path.join(__dirname, '..', 'preview');
+  const rootDir = path.join(__dirname, '..');
 
   const requestHandler = async (req, res) => {
     const requestId = `req_${crypto.randomBytes(6).toString('hex')}`;
@@ -184,15 +200,213 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
         );
       }
 
-      // 2. Regions Hierarchy API
+      // 2. Regions Hierarchy API (Public)
       if (req.method === 'GET' && pathname === '/api/v1/regions') {
         return sendJson(res, 200, { regions: getAllRegions() }, requestId);
       }
 
+      // 2B. Authentication & Server-Side Session Endpoints
+      const clientIp = String(
+        headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '127.0.0.1'
+      )
+        .split(',')[0]
+        .trim();
+
+      if (req.method === 'POST' && pathname === '/api/v1/auth/register') {
+        const csrf = verifySameOriginCsrf(req);
+        if (!csrf.ok) return sendJson(res, csrf.status, { code: csrf.code, message: csrf.message }, requestId);
+
+        const rl = checkAuthRateLimit(`register:${clientIp}`, { maxAttempts: 12, windowMs: 60 * 1000 });
+        if (!rl.allowed) {
+          return sendJson(
+            res,
+            429,
+            { code: 'RATE_LIMITED', message: `Terlalu banyak permintaan registrasi. Coba lagi dalam ${rl.retryAfterSeconds} detik.` },
+            requestId,
+            { 'Retry-After': String(rl.retryAfterSeconds) }
+          );
+        }
+
+        const body = await parseJsonBody(req);
+        const reg = registerUserAccount(db, {
+          email: body.email,
+          fullName: body.fullName || body.name,
+          password: body.password,
+          workspaceName: body.workspaceName
+        });
+        const session = createSession(db, {
+          userId: reg.user.id,
+          ipAddress: clientIp,
+          userAgent: headers['user-agent'] || ''
+        });
+        const cookieHdr = buildSessionSetCookie(session.rawToken);
+        return sendJson(
+          res,
+          201,
+          {
+            authenticated: true,
+            user: reg.user,
+            workspaces: reg.workspaces,
+            activeWorkspaceId: reg.defaultWorkspaceId,
+            csrfToken: session.csrfToken
+          },
+          requestId,
+          { 'Set-Cookie': cookieHdr }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/v1/auth/login') {
+        const csrf = verifySameOriginCsrf(req);
+        if (!csrf.ok) return sendJson(res, csrf.status, { code: csrf.code, message: csrf.message }, requestId);
+
+        const body = await parseJsonBody(req);
+        const emailKey = String(body.email || '').trim().toLowerCase();
+        const rl = checkAuthRateLimit(`login:${clientIp}:${emailKey}`, { maxAttempts: 15, windowMs: 60 * 1000 });
+        if (!rl.allowed) {
+          return sendJson(
+            res,
+            429,
+            { code: 'RATE_LIMITED', message: `Terlalu banyak percobaan login. Coba lagi dalam ${rl.retryAfterSeconds} detik.` },
+            requestId,
+            { 'Retry-After': String(rl.retryAfterSeconds) }
+          );
+        }
+
+        const authUser = authenticateUserLogin(db, {
+          email: body.email,
+          password: body.password
+        });
+        const session = createSession(db, {
+          userId: authUser.user.id,
+          ipAddress: clientIp,
+          userAgent: headers['user-agent'] || ''
+        });
+        const cookieHdr = buildSessionSetCookie(session.rawToken);
+        return sendJson(
+          res,
+          200,
+          {
+            authenticated: true,
+            user: authUser.user,
+            workspaces: authUser.workspaces,
+            activeWorkspaceId: authUser.defaultWorkspaceId,
+            csrfToken: session.csrfToken
+          },
+          requestId,
+          { 'Set-Cookie': cookieHdr }
+        );
+      }
+
+      if (req.method === 'GET' && pathname === '/api/v1/auth/me') {
+        const session = resolveSessionFromRequest(db, req);
+        if (!session) {
+          return sendJson(
+            res,
+            401,
+            { authenticated: false, code: 'UNAUTHENTICATED', message: 'Sesi login tidak ditemukan atau telah kedaluwarsa.' },
+            requestId
+          );
+        }
+        const reqWs = headers['x-workspace-id'] || urlObj.searchParams.get('workspaceId') || session.defaultWorkspaceId;
+        const matchedWs = session.workspaces.find((w) => w.id === reqWs) || session.workspaces[0] || null;
+        return sendJson(
+          res,
+          200,
+          {
+            authenticated: true,
+            user: session.user,
+            workspaces: session.workspaces,
+            activeWorkspaceId: matchedWs ? matchedWs.id : null,
+            csrfToken: session.csrfToken
+          },
+          requestId
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/v1/auth/logout') {
+        const csrf = verifySameOriginCsrf(req);
+        if (!csrf.ok) return sendJson(res, csrf.status, { code: csrf.code, message: csrf.message }, requestId);
+
+        const cookies = parseCookies(headers.cookie || '');
+        if (cookies[SESSION_COOKIE_NAME]) {
+          revokeSessionByToken(db, cookies[SESSION_COOKIE_NAME]);
+        }
+        const clearHdr = buildSessionSetCookie('', { clear: true });
+        return sendJson(
+          res,
+          200,
+          { ok: true, authenticated: false, message: 'Berhasil keluar dari sesi.' },
+          requestId,
+          { 'Set-Cookie': clearHdr }
+        );
+      }
+
+      // 2C. Mandatory Session & Workspace RBAC Gate for ALL Private /api/v1/* Endpoints
+      let sessionUserId = null;
+      let activeWorkspaceId = null;
+      let sessionAuthContext = null;
+
+      if (pathname.startsWith('/api/v1/')) {
+        const csrf = verifySameOriginCsrf(req);
+        if (!csrf.ok) {
+          return sendJson(res, csrf.status, { code: csrf.code, message: csrf.message }, requestId);
+        }
+
+        const session = resolveSessionFromRequest(db, req);
+        if (!session) {
+          return sendJson(
+            res,
+            401,
+            {
+              code: 'UNAUTHORIZED',
+              message: 'Akses ditolak: sesi autentikasi wajib untuk mengakses endpoint ini.'
+            },
+            requestId
+          );
+        }
+
+        sessionUserId = session.userId;
+        activeWorkspaceId =
+          headers['x-workspace-id'] || urlObj.searchParams.get('workspaceId') || session.defaultWorkspaceId;
+
+        const isReadOnlyMethod = req.method === 'GET' || req.method === 'HEAD';
+        const requiredRoles = isReadOnlyMethod
+          ? ['owner', 'admin', 'editor', 'viewer']
+          : ['owner', 'admin', 'editor'];
+
+        const wsAuth = authorizeWorkspaceAction(db, {
+          userId: sessionUserId,
+          workspaceId: activeWorkspaceId,
+          requiredRoles
+        });
+        if (!wsAuth.allowed) {
+          return sendJson(res, wsAuth.status, { code: wsAuth.code, message: wsAuth.message }, requestId);
+        }
+        sessionAuthContext = wsAuth;
+      }
+
+      const resolveVerifiedWorkspace = (bodyObj = {}, requiredRoles = ['owner', 'admin', 'editor']) => {
+        const candidateWs = (bodyObj && bodyObj.workspaceId) ? String(bodyObj.workspaceId).trim() : activeWorkspaceId;
+        if (candidateWs !== activeWorkspaceId) {
+          const check = authorizeWorkspaceAction(db, {
+            userId: sessionUserId,
+            workspaceId: candidateWs,
+            requiredRoles
+          });
+          if (!check.allowed) {
+            const err = new Error(check.message);
+            err.status = check.status;
+            err.code = check.code;
+            throw err;
+          }
+        }
+        return candidateWs;
+      };
+
       // 3. List Projects (with up to 99 images per project)
       if (req.method === 'GET' && pathname === '/api/v1/projects') {
-        const userId = headers['x-user-id'] || urlObj.searchParams.get('userId') || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || urlObj.searchParams.get('workspaceId') || 'wks_nusantara';
+        const userId = sessionUserId;
+        const workspaceId = activeWorkspaceId;
         const projects = process.env.MONGODB_URI
           ? await listProjectsFromMongo(process.env.MONGODB_URI, { workspaceId })
           : listWorkspaceProjects(db, { workspaceId, userId });
@@ -202,8 +416,8 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
       // 4. Create or Update Project & Save up to 99 Reference Images
       if (req.method === 'POST' && pathname === '/api/v1/projects') {
         const body = await parseJsonBody(req);
-        const userId = headers['x-user-id'] || body.userId || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || body.workspaceId || 'wks_nusantara';
+        const userId = sessionUserId;
+        const workspaceId = resolveVerifiedWorkspace(body, ['owner', 'admin', 'editor']);
 
         const projectPayload = {
           workspaceId,
@@ -222,16 +436,7 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
         };
 
         const savedProject = process.env.MONGODB_URI
-          ? await (async () => {
-              const auth = authorizeWorkspaceAction(db, { userId, workspaceId, requiredRoles: ['owner', 'admin', 'editor'] });
-              if (!auth.allowed) {
-                const err = new Error(auth.message);
-                err.status = auth.status;
-                err.code = auth.code;
-                throw err;
-              }
-              return saveProjectToMongo(process.env.MONGODB_URI, projectPayload);
-            })()
+          ? await saveProjectToMongo(process.env.MONGODB_URI, projectPayload)
           : saveProjectAndImages(db, projectPayload);
 
         return sendJson(res, 200, { project: savedProject }, requestId);
@@ -368,8 +573,8 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
       // 7. Generate Geo-Targeted Batch + Project Images (up to 99) + Auto-Verify Copyscape
       if (req.method === 'POST' && pathname === '/api/v1/campaigns/generate') {
         const body = await parseJsonBody(req);
-        const userId = headers['x-user-id'] || body.userId || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || body.workspaceId || 'wks_nusantara';
+        const userId = sessionUserId;
+        const workspaceId = resolveVerifiedWorkspace(body, ['owner', 'admin', 'editor']);
 
         const topic = String(body.topic || '').trim();
         const wilayah = String(body.wilayah || '').trim();
@@ -502,7 +707,10 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
           batchResult
         };
         const saved = process.env.MONGODB_URI
-          ? await saveCampaignToMongo(process.env.MONGODB_URI, campaignPayload)
+          ? await (async () => {
+              consumeWorkspaceArticleQuotaAtomically(db, { workspaceId, count: batchResult.articles.length });
+              return saveCampaignToMongo(process.env.MONGODB_URI, campaignPayload);
+            })()
           : saveCampaignTransaction(db, campaignPayload);
 
         return sendJson(
@@ -525,8 +733,8 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
       // 8. Get Campaign Details (Tenant-Isolated)
       if (req.method === 'GET' && pathname.startsWith('/api/v1/campaigns/')) {
         const campaignId = pathname.replace('/api/v1/campaigns/', '').trim();
-        const userId = headers['x-user-id'] || urlObj.searchParams.get('userId') || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || urlObj.searchParams.get('workspaceId') || 'wks_nusantara';
+        const userId = sessionUserId;
+        const workspaceId = activeWorkspaceId;
 
         const result = process.env.MONGODB_URI
           ? await getCampaignFromMongo(process.env.MONGODB_URI, { workspaceId, campaignId })
@@ -537,19 +745,12 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
 
       // 9. List Campaigns for Workspace
       if (req.method === 'GET' && pathname === '/api/v1/campaigns') {
-        const userId = headers['x-user-id'] || urlObj.searchParams.get('userId') || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || urlObj.searchParams.get('workspaceId') || 'wks_nusantara';
-
-        const auth = authorizeWorkspaceAction(db, { userId, workspaceId });
-        if (!auth.allowed) {
-          return sendJson(res, auth.status, { code: auth.code, message: auth.message }, requestId);
-        }
-
+        const workspaceId = activeWorkspaceId;
         const campaigns = db
           .prepare('SELECT id, project_id, topic, wilayah, jenis_daerah, kota_kabupaten, average_uniqueness_pct, max_overlap_pct, copyscape_status, total_articles, created_at FROM campaigns WHERE workspace_id = ? ORDER BY created_at DESC LIMIT 50')
           .all(workspaceId);
 
-        return sendJson(res, 200, { workspaceId, campaigns, membership: auth.membership }, requestId);
+        return sendJson(res, 200, { workspaceId, campaigns, membership: sessionAuthContext ? sessionAuthContext.membership : null }, requestId);
       }
 
       // 10. Standalone Copyscape & Shingle Comparison Endpoint
@@ -566,17 +767,7 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
       // 10B. Lead Finder (Google Places API (New) + Website Contact Email Enrichment)
       if (req.method === 'POST' && pathname === '/api/v1/leads/search') {
         const body = await parseJsonBody(req);
-        const userId = headers['x-user-id'] || body.userId || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || body.workspaceId || 'wks_nusantara';
-
-        const auth = authorizeWorkspaceAction(db, {
-          userId,
-          workspaceId,
-          requiredRoles: ['owner', 'admin', 'editor']
-        });
-        if (!auth.allowed) {
-          return sendJson(res, auth.status, { code: auth.code, message: auth.message }, requestId);
-        }
+        resolveVerifiedWorkspace(body, ['owner', 'admin', 'editor']);
 
         const clientPlacesKey = String(body.googlePlacesApiKey || '').trim();
         const clientSerperKey = String(body.serperApiKey || process.env.SERPER_API_KEY || '').trim();
@@ -699,8 +890,8 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
       // 10E. Save & Schedule B2B Email Campaign (Tenant-Isolated & RBAC)
       if (req.method === 'POST' && pathname === '/api/v1/email-campaigns') {
         const body = await parseJsonBody(req);
-        const userId = headers['x-user-id'] || body.userId || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || body.workspaceId || 'wks_nusantara';
+        const userId = sessionUserId;
+        const workspaceId = resolveVerifiedWorkspace(body, ['owner', 'admin', 'editor']);
 
         const tpl = getCommodityTemplate({
           language: body.language || 'en',
@@ -752,8 +943,8 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
       // 10F. Get Email Campaign Details (Tenant-Isolated Anti-IDOR)
       if (req.method === 'GET' && pathname.startsWith('/api/v1/email-campaigns/')) {
         const emailCampaignId = pathname.replace('/api/v1/email-campaigns/', '').trim();
-        const userId = headers['x-user-id'] || urlObj.searchParams.get('userId') || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || urlObj.searchParams.get('workspaceId') || 'wks_nusantara';
+        const userId = sessionUserId;
+        const workspaceId = activeWorkspaceId;
 
         const result = process.env.MONGODB_URI
           ? await getEmailCampaignFromMongo(process.env.MONGODB_URI, { workspaceId, emailCampaignId })
@@ -785,17 +976,7 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
       // 10H. Submit Site & Sitemap to Google Search Console via ops/gsc_automation.py
       if (req.method === 'POST' && pathname === '/api/v1/gsc/submit') {
         const body = await parseJsonBody(req);
-        const userId = headers['x-user-id'] || body.userId || 'usr_owner_a';
-        const workspaceId = headers['x-workspace-id'] || body.workspaceId || 'wks_nusantara';
-
-        const auth = authorizeWorkspaceAction(db, {
-          userId,
-          workspaceId,
-          requiredRoles: ['owner', 'admin', 'editor']
-        });
-        if (!auth.allowed) {
-          return sendJson(res, auth.status, { code: auth.code, message: auth.message }, requestId);
-        }
+        resolveVerifiedWorkspace(body, ['owner', 'admin', 'editor']);
 
         const rawSites = Array.isArray(body.sites) && body.sites.length > 0
           ? body.sites.slice(0, 5)
@@ -1054,35 +1235,54 @@ function createAppServer({ dbPath = ':memory:' } = {}) {
         return sendJson(res, 200, { message: 'Ekstraksi URL dari sitemap XML berhasil.', ...extracted }, requestId);
       }
 
-      // 11. Serve Static HTML Preview Files (DPES v1.3 HTML Visual Handoff)
-      let relPath = pathname === '/' ? '/index.html' : pathname.replace(/^\/preview/, '');
+      // 11. Serve Static Public HTML & Assets (Blocked from src/, data/, tests/, ops/, dotfiles)
+      let relPath = pathname === '/' ? '/index.html' : pathname.replace(/^\/preview(?=\/|$)/, '');
       if (relPath === '' || relPath === '/') relPath = '/index.html';
-      const safeRelPath = path.normalize(relPath).replace(/^(\.\.(\/|\\|$))+/, '');
-      let fullFilePath = path.join(previewDir, safeRelPath);
+      const normalizedRel = path.posix.normalize(relPath.replace(/\\/g, '/')).replace(/^\/+/, '');
+      const isAllowedStatic =
+        !normalizedRel.startsWith('..') &&
+        !normalizedRel.includes('/..') &&
+        !normalizedRel.startsWith('.') &&
+        (
+          /^[a-zA-Z0-9_-]+\.(html|xml|txt|ico)$/.test(normalizedRel) ||
+          /^assets\/[a-zA-Z0-9_./-]+$/.test(normalizedRel)
+        );
 
-      // Support serving from preview/ or directly from project root
-      if (!fs.existsSync(fullFilePath) || !fs.statSync(fullFilePath).isFile()) {
-        const rootPath = path.join(__dirname, '..', safeRelPath);
-        if (fs.existsSync(rootPath) && fs.statSync(rootPath).isFile()) {
-          fullFilePath = rootPath;
+      if (isAllowedStatic) {
+        let fullFilePath = path.join(previewDir, normalizedRel);
+        if (!fs.existsSync(fullFilePath) || !fs.statSync(fullFilePath).isFile()) {
+          fullFilePath = path.join(rootDir, normalizedRel);
         }
-      }
+        const resolved = path.resolve(fullFilePath);
+        const inAllowedDir =
+          resolved.startsWith(path.resolve(previewDir) + path.sep) ||
+          resolved.startsWith(path.resolve(rootDir) + path.sep);
 
-      if (fullFilePath.startsWith(previewDir) && fs.existsSync(fullFilePath) && fs.statSync(fullFilePath).isFile()) {
-        const ext = path.extname(fullFilePath).toLowerCase();
-        const mimeMap = {
-          '.html': 'text/html; charset=utf-8',
-          '.css': 'text/css; charset=utf-8',
-          '.js': 'application/javascript; charset=utf-8',
-          '.json': 'application/json; charset=utf-8',
-          '.svg': 'image/svg+xml'
-        };
-        res.writeHead(200, {
-          'Content-Type': mimeMap[ext] || 'text/plain; charset=utf-8',
-          'X-App-Identity': `${APP_IDENTITY}/${APP_VERSION}`
-        });
-        res.end(fs.readFileSync(fullFilePath));
-        return;
+        if (inAllowedDir && fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+          const ext = path.extname(resolved).toLowerCase();
+          const mimeMap = {
+            '.html': 'text/html; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.js': 'application/javascript; charset=utf-8',
+            '.json': 'application/json; charset=utf-8',
+            '.xml': 'application/xml; charset=utf-8',
+            '.txt': 'text/plain; charset=utf-8',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.webp': 'image/webp',
+            '.ico': 'image/x-icon'
+          };
+          res.writeHead(200, {
+            'Content-Type': mimeMap[ext] || 'application/octet-stream',
+            'X-App-Identity': `${APP_IDENTITY}/${APP_VERSION}`,
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'SAMEORIGIN'
+          });
+          res.end(fs.readFileSync(resolved));
+          return;
+        }
       }
 
       return sendJson(

@@ -1,3 +1,26 @@
+const net = require('node:net');
+
+function isPrivateOrLocalHostname(rawHost = '') {
+  const host = String(rawHost || '').replace(/^\[|\]$/g, '').toLowerCase();
+  if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return true;
+  if (net.isIPv4(host)) {
+    const [a, b] = host.split('.').map(Number);
+    return (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+  if (net.isIPv6(host)) {
+    return host === '::1' || host === '::' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80');
+  }
+  return false;
+}
+
 const PING_SERVICES_LIST = [
   { id: 'google_websub', name: 'Google WebSub / PubSubHubbub', endpoint: 'https://pubsubhubbub.appspot.com/', type: 'websub' },
   { id: 'indexnow_global', name: 'IndexNow Global (Bing/Yandex/Seznam/Naver)', endpoint: 'https://api.indexnow.org/indexnow', type: 'indexnow' },
@@ -31,6 +54,8 @@ function sanitizePingUrls(rawUrls = []) {
     try {
       const parsed = new URL(u);
       if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+      if (parsed.port && !['80', '443'].includes(parsed.port)) continue;
+      if (isPrivateOrLocalHostname(parsed.hostname)) continue;
       const href = parsed.href;
       if (seen.has(href)) continue;
       seen.add(href);

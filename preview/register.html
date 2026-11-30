@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Masuk &amp; Registrasi Workspace — wevo.biz.id v1.21.1</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="wevo-logo-wrap" aria-label="wevo.biz.id Beranda">
+        <div class="wevo-logo-icon" title="wevo.biz.id Chameleon Mascot">
+          <img src="assets/wevo-logo.svg" alt="wevo.biz.id Mascot Logo" width="34" height="34" style="display: block; width: 100%; height: 100%; object-fit: contain;" />
+        </div>
+        <span class="wevo-logo-text">wevo<span>.biz.id</span></span>
+      </a>
+      <nav aria-label="Navigasi Utama">
+        <ul class="nav-links">
+          <li><a href="index.html">Beranda</a></li>
+          <li><a href="dashboard.html">Studio Generator (App)</a></li>
+          <li><a href="leads.html">Lead Finder Maps</a></li>
+          <li><a href="email-outreach.html">Spintax Email</a></li>
+          <li><a href="seo-tools.html">SEO Tool</a></li>
+          <li><a href="pricing.html">Harga &amp; Kuota</a></li>
+          <li><a href="privacy.html">Privasi</a></li>
+          <li><a href="terms.html">Syarat Layanan</a></li>
+          <li><a href="login.html" aria-current="page">Masuk Akun</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 2.75rem 1rem; max-width: 680px;">
+    <div class="card" style="max-width: 640px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.22);">
+      <h1 style="font-size: 1.55rem; margin-bottom: 0.35rem; text-align: center;">Autentikasi Sesi &amp; Workspace</h1>
+      <p style="color: var(--text-secondary); text-align: center; margin-bottom: 1.25rem; font-size: 0.92rem;">
+        Masuk dengan akun terdaftar atau buat akun Owner &amp; Workspace baru untuk mengakses Studio Spintax dan SEO Suite.
+      </p>
+
+      <!-- Active Session Panel (shown when already logged in) -->
+      <div id="activeSessionBox" style="display: none; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
+        <div style="font-weight: 800; color: #065f46; font-size: 0.95rem; margin-bottom: 0.35rem;">
+          ✓ Sesi Aktif Terverifikasi
+        </div>
+        <div id="activeSessionUserText" style="font-size: 0.85rem; color: #047857; margin-bottom: 0.85rem;"></div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <a href="dashboard.html" class="btn btn-primary btn-sm" style="background: #10b981; border-color: #059669; font-weight: 700;">⚡ Buka Spintax AI Studio</a>
+          <a href="seo-dashboard.html" class="btn btn-primary btn-sm" style="background: #2563eb; border-color: #1d4ed8; font-weight: 700;">🔍 Buka SEO Suite Pro</a>
+          <button type="button" id="btnLogoutNow" class="btn btn-secondary btn-sm" style="margin-left: auto;">Keluar Sesi (Logout)</button>
+        </div>
+      </div>
+
+      <!-- Alert Banner -->
+      <div id="authAlertBox" style="display: none; border-radius: 8px; padding: 0.75rem 0.9rem; margin-bottom: 1rem; font-size: 0.86rem; font-weight: 600;"></div>
+
+      <!-- Auth Mode Switcher -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1.2rem; background: var(--bg-subtle); padding: 5px; border-radius: 8px; border: 1px solid var(--border-color);">
+        <button type="button" id="btnShowLoginTab" class="btn btn-primary btn-sm" style="font-weight: 700;">🔐 Masuk Akun</button>
+        <button type="button" id="btnShowRegisterTab" class="btn btn-secondary btn-sm" style="font-weight: 700;">✨ Daftar Akun Baru</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="formLogin" autocomplete="on">
+        <div class="form-group">
+          <label class="form-label" for="loginEmail">Alamat Email</label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="nama@perusahaan.com" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Kata Sandi</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan kata sandi Anda" required autocomplete="current-password" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="selectPostLoginTarget">Halaman Tujuan Setelah Masuk</label>
+          <select id="selectPostLoginTarget" class="form-control">
+            <option value="dashboard.html" selected>⚡ Spintax AI Studio (dashboard.html)</option>
+            <option value="seo-dashboard.html">🔍 SEO Tool Suite Pro (seo-dashboard.html)</option>
+            <option value="leads.html">📍 Lead Finder Google Maps (leads.html)</option>
+            <option value="email-outreach.html">✉️ Spintax Email Outreach (email-outreach.html)</option>
+          </select>
+        </div>
+        <button type="submit" id="btnSubmitLogin" class="btn btn-primary" style="width: 100%; font-weight: 700; padding: 0.7rem;">
+          🔐 Masuk ke Workspace
+        </button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="formRegister" style="display: none;" autocomplete="on">
+        <div class="form-group">
+          <label class="form-label" for="regFullName">Nama Lengkap</label>
+          <input type="text" id="regFullName" class="form-control" placeholder="Contoh: Andi Wijaya" minlength="2" required autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regWorkspaceName">Nama Workspace / Bisnis</label>
+          <input type="text" id="regWorkspaceName" class="form-control" placeholder="Contoh: Agensi SEO Nusantara" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regEmail">Alamat Email</label>
+          <input type="email" id="regEmail" class="form-control" placeholder="nama@domainbisnis.id" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="regPassword">Kata Sandi (Minimal 8 Karakter)</label>
+          <input type="password" id="regPassword" class="form-control" placeholder="Minimal 8 karakter" minlength="8" required autocomplete="new-password" />
+        </div>
+        <button type="submit" id="btnSubmitRegister" class="btn btn-primary" style="width: 100%; font-weight: 700; padding: 0.7rem; background: #10b981; border-color: #059669;">
+          ✨ Buat Akun Owner &amp; Masuk Studio
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>wevo.biz.id v1.21.1</strong></div>
+      <div style="display: flex; gap: 1.25rem;">
+        <a href="index.html">Beranda</a>
+        <a href="privacy.html">Privasi</a>
+        <a href="terms.html">Syarat Layanan</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const ALLOWED_TARGETS = new Set([
+        'dashboard.html',
+        'seo-dashboard.html',
+        'seo-tools.html',
+        'leads.html',
+        'email-outreach.html'
+      ]);
+
+      const params = new URLSearchParams(window.location.search || '');
+      const requestedNext = (params.get('next') || '').trim();
+      const safeNext = ALLOWED_TARGETS.has(requestedNext) ? requestedNext : '';
+      const targetSelect = document.getElementById('selectPostLoginTarget');
+      if (safeNext && targetSelect) {
+        if (!Array.from(targetSelect.options).some((o) => o.value === safeNext)) {
+          const opt = document.createElement('option');
+          opt.value = safeNext;
+          opt.textContent = safeNext;
+          targetSelect.appendChild(opt);
+        }
+        targetSelect.value = safeNext;
+      }
+
+      const btnLoginTab = document.getElementById('btnShowLoginTab');
+      const btnRegTab = document.getElementById('btnShowRegisterTab');
+      const formLogin = document.getElementById('formLogin');
+      const formReg = document.getElementById('formRegister');
+      const alertBox = document.getElementById('authAlertBox');
+
+      function showAlert(msg, isError = true) {
+        alertBox.style.display = 'block';
+        alertBox.style.background = isError ? '#fef2f2' : '#ecfdf5';
+        alertBox.style.border = isError ? '1px solid #fca5a5' : '1px solid #6ee7b7';
+        alertBox.style.color = isError ? '#991b1b' : '#065f46';
+        alertBox.textContent = msg;
+      }
+
+      function switchTab(mode) {
+        alertBox.style.display = 'none';
+        const isReg = mode === 'register';
+        formLogin.style.display = isReg ? 'none' : 'block';
+        formReg.style.display = isReg ? 'block' : 'none';
+        btnLoginTab.className = isReg ? 'btn btn-secondary btn-sm' : 'btn btn-primary btn-sm';
+        btnRegTab.className = isReg ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      }
+
+      btnLoginTab.addEventListener('click', () => switchTab('login'));
+      btnRegTab.addEventListener('click', () => switchTab('register'));
+      if (params.get('mode') === 'register' || /register\.html/i.test(window.location.pathname || '')) {
+        switchTab('register');
+      }
+
+      async function checkExistingSession() {
+        if (window.location.protocol === 'file:') {
+          showAlert('Catatan: Autentikasi sesi memerlukan server Node.js aktif (jalankan npm start).', true);
+          return;
+        }
+        try {
+          const resp = await fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          if (data && data.authenticated && data.user) {
+            if (data.activeWorkspaceId) {
+              localStorage.setItem('wevo_active_workspace_id', data.activeWorkspaceId);
+            }
+            const box = document.getElementById('activeSessionBox');
+            const txt = document.getElementById('activeSessionUserText');
+            box.style.display = 'block';
+            txt.textContent = `Masuk sebagai ${data.user.fullName} (${data.user.email}) — Workspace aktif: ${data.activeWorkspaceId || '-'}`;
+          }
+        } catch {
+          showAlert('Server backend belum terhubung. Pastikan layanan Node.js / PM2 aktif.', true);
+        }
+      }
+
+      document.getElementById('btnLogoutNow').addEventListener('click', async () => {
+        await fetch('/api/v1/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).catch(() => {});
+        localStorage.removeItem('wevo_active_workspace_id');
+        document.getElementById('activeSessionBox').style.display = 'none';
+        showAlert('Berhasil keluar dari sesi akun.', false);
+      });
+
+      formLogin.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmitLogin');
+        btn.disabled = true;
+        btn.textContent = '⏳ Memverifikasi kredensial...';
+        try {
+          const resp = await fetch('/api/v1/auth/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+              email: document.getElementById('loginEmail').value.trim(),
+              password: document.getElementById('loginPassword').value
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.message || 'Gagal masuk. Periksa kembali email dan kata sandi Anda.', true);
+            return;
+          }
+          if (data.activeWorkspaceId) {
+            localStorage.setItem('wevo_active_workspace_id', data.activeWorkspaceId);
+          }
+          const dest = safeNext || (targetSelect && targetSelect.value) || 'dashboard.html';
+          window.location.href = dest;
+        } catch {
+          showAlert('Tidak dapat menghubungi server autentikasi (/api/v1/auth/login). Pastikan backend aktif.', true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '🔐 Masuk ke Workspace';
+        }
+      });
+
+      formReg.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmitRegister');
+        btn.disabled = true;
+        btn.textContent = '⏳ Membuat akun & workspace...';
+        try {
+          const resp = await fetch('/api/v1/auth/register', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+              fullName: document.getElementById('regFullName').value.trim(),
+              workspaceName: document.getElementById('regWorkspaceName').value.trim(),
+              email: document.getElementById('regEmail').value.trim(),
+              password: document.getElementById('regPassword').value
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            showAlert(data.message || 'Gagal mendaftarkan akun baru.', true);
+            return;
+          }
+          if (data.activeWorkspaceId) {
+            localStorage.setItem('wevo_active_workspace_id', data.activeWorkspaceId);
+          }
+          const dest = safeNext || (targetSelect && targetSelect.value) || 'dashboard.html';
+          window.location.href = dest;
+        } catch {
+          showAlert('Tidak dapat menghubungi server registrasi (/api/v1/auth/register). Pastikan backend aktif.', true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '✨ Buat Akun Owner & Masuk Studio';
+        }
+      });
+
+      checkExistingSession();
+    })();
+  </script>
+</body>
+</html>

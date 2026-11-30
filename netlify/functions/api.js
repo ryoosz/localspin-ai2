@@ -37,12 +37,17 @@ exports.handler = async function handler(event) {
 
     const text = await res.text();
     const contentType = res.headers.get('content-type') || 'application/json; charset=utf-8';
+    const setCookie = res.headers.get('set-cookie');
+    const outHeaders = {
+      'Content-Type': contentType,
+      'Cache-Control': 'no-store'
+    };
+    if (setCookie) {
+      outHeaders['Set-Cookie'] = setCookie;
+    }
     return {
       statusCode: res.status,
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'no-store'
-      },
+      headers: outHeaders,
       body: text
     };
   } catch (err) {

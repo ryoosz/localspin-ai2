@@ -2,10 +2,22 @@ const crypto = require('node:crypto');
 
 let cachedClient = null;
 let cachedUri = null;
+let indexesEnsuredForUri = null;
 
 function getMongoClientClass() {
   const { MongoClient } = require('mongodb');
   return MongoClient;
+}
+
+async function ensureMongoIndexes(db) {
+  await Promise.all([
+    db.collection('projects').createIndex({ workspaceId: 1, id: 1 }, { unique: true }),
+    db.collection('projects').createIndex({ workspaceId: 1, updatedAt: -1 }),
+    db.collection('campaigns').createIndex({ workspaceId: 1, id: 1 }, { unique: true }),
+    db.collection('campaigns').createIndex({ workspaceId: 1, createdAt: -1 }),
+    db.collection('email_campaigns').createIndex({ workspaceId: 1, id: 1 }, { unique: true }),
+    db.collection('email_campaigns').createIndex({ workspaceId: 1, createdAt: -1 })
+  ]);
 }
 
 async function getMongoDb(uri = process.env.MONGODB_URI, dbName = process.env.MONGODB_DB_NAME || 'localspin_ai') {
@@ -21,7 +33,16 @@ async function getMongoDb(uri = process.env.MONGODB_URI, dbName = process.env.MO
     await cachedClient.connect();
     cachedUri = uri;
   }
-  return cachedClient.db(dbName);
+  const db = cachedClient.db(dbName);
+  if (indexesEnsuredForUri !== `${uri}::${dbName}`) {
+    try {
+      await ensureMongoIndexes(db);
+      indexesEnsuredForUri = `${uri}::${dbName}`;
+    } catch {
+      // Non-fatal if user has read-only Mongo role in test environment
+    }
+  }
+  return db;
 }
 
 async function pingMongo(uri = process.env.MONGODB_URI) {
@@ -159,6 +180,7 @@ async function getEmailCampaignFromMongo(uri, { workspaceId, emailCampaignId }) 
 
 module.exports = {
   getMongoDb,
+  ensureMongoIndexes,
   pingMongo,
   saveProjectToMongo,
   listProjectsFromMongo,
