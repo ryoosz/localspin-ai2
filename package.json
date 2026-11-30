@@ -1,6 +1,6 @@
 {
   "name": "localspin-ai-saas",
-  "version": "1.22.0",
+  "version": "1.22.1",
   "description": "SaaS Generator Artikel Spintax AI & Target Daerah (Wilayah, Kota, Kabupaten, Kecamatan) dengan Verifikasi Keunikan 4-Gram Shingle Copyscape",
   "main": "src/server.js",
   "scripts": {

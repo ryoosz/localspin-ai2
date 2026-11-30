@@ -21,6 +21,7 @@ const {
 const {
   buildTextQuery,
   searchPlaces,
+  searchPlacesGoogleDirectScrape,
   assertPublicHttpUrl,
   extractEmails,
   findEmailOnWebsite,
@@ -1428,4 +1429,79 @@ test('15. Long-Tail Keyword Harvester (Google Suggest A–Z, Depth Expansion & G
   const apiTrendsData = await apiTrendsRes.json();
   assert.equal(apiTrendsData.keyword, 'kopi susu gula aren');
   assert.ok(Array.isArray(apiTrendsData.top));
+});
+
+test('16. Google Maps Live Direct Protobuf Stream Scraper & Zero-Key Fallback Pipeline (v1.22.1)', async () => {
+  // 1. Mocked Google Maps Page & Protobuf Stream Fetch
+  const mockGmapsFetch = async (url) => {
+    if (url.includes('/maps/search/')) {
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return `<!DOCTYPE html><html><head><link href="/search?tbm=map&amp;authuser=0&amp;hl=id&amp;gl=id&amp;q=jasa+kanopi+depok&amp;pb=!1stest" rel="stylesheet"></head></html>`;
+        }
+      };
+    }
+    if (url.includes('/search?tbm=map')) {
+      const mockPlace = [];
+      mockPlace[11] = 'Bengkel Kanopi Depok Prima';
+      mockPlace[2] = ['Jl. Duren Baru Poncol', 'Depok'];
+      mockPlace[4] = [null, null, null, ['https://reviews.example.com', '95 ulasan'], null, null, null, 4.9, 95];
+      mockPlace[7] = ['https://kanopidepok.example.com'];
+      mockPlace[9] = [null, null, -6.402, 106.818];
+      mockPlace[10] = '0x2e69e9a6c71377d7:0xe544b10721f92a61';
+      mockPlace[13] = ['Tukang Las & Konstruksi Kanopi'];
+      mockPlace[39] = 'Jl. Duren Baru Poncol, Depok';
+      mockPlace[78] = 'ChIJ13cTx6bpaS4RYSr5IQexROU';
+      mockPlace[178] = [['0812-9988-7766', [['0812-9988-7766', 1], ['+62 812-9988-7766', 2]]]];
+
+      const mockStreamArray = [];
+      mockStreamArray[64] = [[null, mockPlace]];
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return ")]}'\n" + JSON.stringify(mockStreamArray);
+        }
+      };
+    }
+    return { ok: false, status: 404, async text() { return 'not found'; } };
+  };
+
+  const scrapeResult = await searchPlacesGoogleDirectScrape({
+    keyword: 'jasa kanopi',
+    location: 'Depok',
+    maxResults: 10,
+    fetchImpl: mockGmapsFetch
+  });
+
+  assert.equal(scrapeResult.totalResults, 1);
+  const p = scrapeResult.places[0];
+  assert.equal(p.name, 'Bengkel Kanopi Depok Prima');
+  assert.equal(p.phone, '0812-9988-7766');
+  assert.equal(p.rating, 4.9);
+  assert.equal(p.reviewCount, 95);
+  assert.equal(p.website, 'https://kanopidepok.example.com');
+  assert.equal(p.category, 'Tukang Las & Konstruksi Kanopi');
+  assert.ok(p.googleMapsUri.includes('ChIJ13cTx6bpaS4RYSr5IQexROU'));
+
+  // 2. Server API Route /api/v1/leads/search with allowFreeFallback: true
+  const { dispatch } = await createSeededSessionApp();
+  const serverFallbackRes = await dispatch({
+    method: 'POST',
+    url: '/api/v1/leads/search',
+    body: {
+      keyword: 'kanopi minimalis',
+      location: 'Depok',
+      maxResults: 10,
+      allowFreeFallback: true
+    }
+  });
+
+  assert.equal(serverFallbackRes.status, 200, 'Zero-key fallback search must return HTTP 200');
+  const serverData = await serverFallbackRes.json();
+  assert.ok(Array.isArray(serverData.leads), 'Leads must be returned as array');
+  assert.ok(serverData.providerUsed === 'google_maps_live_scrape' || serverData.providerUsed === 'free_osm_real_poi');
+  assert.ok(serverData.attribution.length > 5);
 });

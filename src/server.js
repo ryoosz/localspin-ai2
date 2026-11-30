@@ -29,6 +29,7 @@ const {
 const {
   searchPlaces,
   searchPlacesSerper,
+  searchPlacesGoogleDirectScrape,
   searchPlacesFreeOsm,
   enrichLeadsWithEmails,
   filterAndSortLeads,
@@ -108,7 +109,7 @@ const {
 } = require('./auth');
 
 const APP_IDENTITY = 'LocalSpin-AI-SaaS';
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.22.1';
 
 function sendJson(res, status, payload, requestId, extraHeaders = {}) {
   const body = JSON.stringify({ ...payload, requestId });
@@ -777,30 +778,69 @@ function createAppServer({ dbPath = ':memory:', seedDemo = process.env.WEVO_SEED
         const clientSerperKey = String(body.serperApiKey || process.env.SERPER_API_KEY || '').trim();
         const effectivePlacesKey = clientPlacesKey || process.env.GOOGLE_PLACES_API_KEY;
         const useSerper = Boolean(clientSerperKey) && !effectivePlacesKey;
-        const useFreeOsm = !effectivePlacesKey && !useSerper && (body.provider === 'free_osm' || body.allowFreeFallback);
+        const allowFreeFallback = Boolean(body.allowFreeFallback || body.provider === 'free_scrape' || body.provider === 'free_osm');
 
-        const searchResult = useSerper
-          ? await searchPlacesSerper({
+        let searchResult = null;
+        let providerUsed = 'google_places_api';
+        let attribution = 'Data tempat: Google Maps';
+
+        if (effectivePlacesKey) {
+          searchResult = await searchPlaces({
+            keyword: body.keyword,
+            location: body.location,
+            apiKey: effectivePlacesKey,
+            maxResults: body.maxResults || 20,
+            includeReviews: Boolean(body.includeReviews)
+          });
+          providerUsed = 'google_places_api';
+          attribution = 'Data tempat: Google Maps (Official Places API)';
+        } else if (useSerper) {
+          searchResult = await searchPlacesSerper({
+            keyword: body.keyword,
+            location: body.location,
+            apiKey: clientSerperKey,
+            maxResults: body.maxResults || 20
+          });
+          providerUsed = 'serper_google_maps';
+          attribution = 'Data tempat: Google Maps (via Serper Places API)';
+        } else if (allowFreeFallback) {
+          // Zero-Key Fallback: Jalur Cepat Direct Google Maps Live Scraper
+          try {
+            const liveDirect = await searchPlacesGoogleDirectScrape({
               keyword: body.keyword,
               location: body.location,
-              apiKey: clientSerperKey,
               maxResults: body.maxResults || 20
-            })
-          : useFreeOsm
-            ? await searchPlacesFreeOsm({
-                keyword: body.keyword,
-                location: body.location,
-                maxResults: body.maxResults || 20
-              })
-            : await searchPlaces({
-                keyword: body.keyword,
-                location: body.location,
-                apiKey: effectivePlacesKey,
-                maxResults: body.maxResults || 20,
-                includeReviews: Boolean(body.includeReviews)
-              });
+            });
+            if (liveDirect && Array.isArray(liveDirect.places) && liveDirect.places.length > 0) {
+              searchResult = liveDirect;
+              providerUsed = 'google_maps_live_scrape';
+              attribution = 'Data tempat: Google Maps Live (100% Real Scraped)';
+            }
+          } catch (_) {}
 
-        let leads = searchResult.places;
+          // Jika Google Maps stream belum berhasil (misal proteksi IP / offline), fallback ke OpenStreetMap
+          if (!searchResult || !Array.isArray(searchResult.places) || searchResult.places.length === 0) {
+            searchResult = await searchPlacesFreeOsm({
+              keyword: body.keyword,
+              location: body.location,
+              maxResults: body.maxResults || 20
+            });
+            providerUsed = 'free_osm_real_poi';
+            attribution = searchResult.places && searchResult.places.length > 0
+              ? 'Data tempat: OpenStreetMap Real POI (100% Lokasi Asli)'
+              : 'Data tempat: Google Maps & OpenStreetMap';
+          }
+        } else {
+          // Tidak ada API key dan allowFreeFallback tidak aktif -> panggil searchPlaces agar melempar 503
+          await searchPlaces({
+            keyword: body.keyword,
+            location: body.location,
+            apiKey: '',
+            maxResults: body.maxResults || 20
+          });
+        }
+
+        let leads = searchResult.places || [];
         if (body.enrichEmail && leads.length > 0) {
           const sliceToEnrich = leads.slice(0, 6);
           const enrichedTop = await enrichLeadsWithEmails(sliceToEnrich, { timeoutMs: 2500 });
@@ -813,16 +853,12 @@ function createAppServer({ dbPath = ':memory:', seedDemo = process.env.WEVO_SEED
           200,
           {
             textQuery: searchResult.textQuery,
-            providerUsed: useSerper ? 'serper_google_maps' : useFreeOsm ? 'free_osm_real_poi' : 'google_places_api',
-            totalFetched: searchResult.totalResults,
+            providerUsed,
+            totalFetched: searchResult.totalResults || leads.length,
             totalFiltered: filtered.length,
-            pagesFetched: searchResult.pagesFetched,
-            reachedApiLimit: searchResult.reachedApiLimit,
-            attribution: useSerper
-              ? 'Data tempat: Google Maps (via Serper Places API)'
-              : useFreeOsm
-                ? 'Data tempat: OpenStreetMap Real POI (100% Lokasi Asli)'
-                : 'Data tempat: Google Maps',
+            pagesFetched: searchResult.pagesFetched || 1,
+            reachedApiLimit: searchResult.reachedApiLimit || false,
+            attribution: attribution || searchResult.attribution || 'Data tempat: Google Maps',
             leads: filtered
           },
           requestId

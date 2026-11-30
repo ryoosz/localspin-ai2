@@ -638,8 +638,14 @@
         document.getElementById('metricWithEmail').textContent = String(list.filter((l) => l.email).length);
         document.getElementById('metricWithHours').textContent = String(list.filter((l) => l.openingHours && l.openingHours.length).length);
 
+        let badgeLabel = '✓ GOOGLE MAPS LIVE';
+        if (window.__lastProviderUsed === 'google_maps_live_scrape') badgeLabel = '✓ GOOGLE MAPS LIVE';
+        else if (window.__lastProviderUsed === 'serper_google_maps') badgeLabel = '✓ SERPER API';
+        else if (window.__lastProviderUsed === 'free_osm_real_poi') badgeLabel = '✓ OPENSTREETMAP';
+        else if (window.__lastProviderUsed === 'google_places_api') badgeLabel = '✓ GOOGLE PLACES API';
+
         els.sourceBadge.innerHTML = isLiveApiMode
-          ? '<span class="badge badge-pass">LIVE PLACES API</span>'
+          ? `<span class="badge badge-pass">${badgeLabel}</span>`
           : '<span class="badge badge-sim">SIMULASI DEMO</span>';
 
         if (!list.length) {
@@ -1021,6 +1027,7 @@
           if (resp.ok && Array.isArray(data.leads) && data.leads.length > 0) {
             rawLeads = data.leads;
             isLiveApiMode = true;
+            window.__lastProviderUsed = data.providerUsed || 'google_maps_live_scrape';
             els.statusNote.innerHTML = `Berhasil menemukan <strong>${data.totalFetched} tempat usaha asli</strong> untuk "<em>${escHtml(data.textQuery)}</em>" (${escHtml(data.attribution)}). Klik <strong>&#128205; Fokus Peta</strong> untuk melihat titiknya di Google Maps di atas.`;
             renderLeads();
             return;

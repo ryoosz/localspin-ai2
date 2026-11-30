@@ -316,6 +316,213 @@ async function searchPlacesSerper({
 }
 
 /**
+ * Direct Google Maps Live Scraper (100% Free, Zero API Key)
+ * Mengambil data tempat usaha langsung dari Google Maps Live Protobuf Stream
+ * (Memuat nama tempat, rating asli, jumlah ulasan, alamat lengkap, koordinat, nomor telepon seluler/kantor, dan website).
+ */
+async function searchPlacesGoogleDirectScrape({
+  keyword,
+  location,
+  maxResults = 20,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 12000
+} = {}) {
+  const cleanKw = String(keyword || '').split('/')[0].trim();
+  const cleanLoc = String(location || '').trim();
+  const textQuery = buildTextQuery(cleanKw, cleanLoc);
+  const limit = Math.max(1, Math.min(60, Number(maxResults) || 20));
+
+  const gmapsSearchUrl = `https://www.google.com/maps/search/${encodeURIComponent(textQuery)}?hl=id`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const pageResp = await fetchImpl(gmapsSearchUrl, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7'
+      },
+      signal: controller.signal
+    });
+
+    if (!pageResp.ok) {
+      throw new Error(`Google Maps search page returned status ${pageResp.status}`);
+    }
+
+    const html = await pageResp.text();
+    // Ekstrak link protobuf stream yang dibangkitkan oleh Google Maps
+    const pbMatch = html.match(/<link[^>]+href="(\/search\?tbm=map[^"]+)"/i);
+    let pbUrl = '';
+    if (pbMatch) {
+      pbUrl = 'https://www.google.com' + pbMatch[1].replace(/&amp;/g, '&');
+    } else {
+      const rawPbMatch = html.match(/\/search\?tbm=map&amp;authuser=[^"'\s<>]+/i);
+      if (rawPbMatch) {
+        pbUrl = 'https://www.google.com' + rawPbMatch[0].replace(/&amp;/g, '&');
+      }
+    }
+
+    if (!pbUrl) {
+      throw new Error('Google Maps stream link tidak ditemukan pada respons HTML');
+    }
+
+    const streamResp = await fetchImpl(pbUrl, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+        'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+        Referer: gmapsSearchUrl
+      },
+      signal: controller.signal
+    });
+
+    if (!streamResp.ok) {
+      throw new Error(`Google Maps stream returned status ${streamResp.status}`);
+    }
+
+    const streamText = await streamResp.text();
+    const cleanJson = streamText.startsWith(")]}'\n")
+      ? streamText.slice(5)
+      : streamText.startsWith(")]}'")
+        ? streamText.slice(4)
+        : streamText;
+
+    const streamData = JSON.parse(cleanJson);
+
+    // Cari array yang memuat daftar tempat
+    let placesList = [];
+    if (Array.isArray(streamData)) {
+      for (let i = streamData.length - 1; i >= 0; i--) {
+        if (Array.isArray(streamData[i]) && streamData[i].length > 0 && Array.isArray(streamData[i][0]) && streamData[i][0][1]) {
+          placesList = streamData[i];
+          break;
+        }
+      }
+    }
+
+    const results = [];
+    const seenNames = new Set();
+
+    for (const p of placesList) {
+      if (results.length >= limit) break;
+      if (!Array.isArray(p) || !p[1]) continue;
+      const place = p[1];
+
+      const name = typeof place[11] === 'string' ? place[11].trim() : '';
+      if (!name || seenNames.has(name.toLowerCase())) continue;
+      seenNames.add(name.toLowerCase());
+
+      const placeId = typeof place[78] === 'string' ? place[78] : '';
+      const cid = typeof place[10] === 'string' ? place[10] : '';
+
+      // Alamat lengkap
+      const address = typeof place[39] === 'string' && place[39].trim()
+        ? place[39].trim()
+        : Array.isArray(place[2]) ? place[2].filter(Boolean).join(', ') : cleanLoc;
+
+      // Koordinat lat/lon
+      let lat = null;
+      let lon = null;
+      if (Array.isArray(place[9])) {
+        lat = typeof place[9][2] === 'number' ? place[9][2] : null;
+        lon = typeof place[9][3] === 'number' ? place[9][3] : null;
+      }
+
+      // Kategori usaha
+      let category = cleanKw;
+      if (Array.isArray(place[13]) && place[13].length > 0 && typeof place[13][0] === 'string') {
+        category = place[13][0];
+      }
+
+      // Rating dan Jumlah Ulasan
+      let rating = null;
+      let reviewCount = 0;
+      if (Array.isArray(place[4])) {
+        if (typeof place[4][7] === 'number') rating = place[4][7];
+        if (typeof place[4][8] === 'number') reviewCount = place[4][8];
+      }
+
+      // Nomor Telepon (Nasional & Internasional)
+      let phone = '';
+      let phoneInternational = '';
+      if (Array.isArray(place[178]) && Array.isArray(place[178][0])) {
+        phone = typeof place[178][0][0] === 'string' ? place[178][0][0] : '';
+        if (Array.isArray(place[178][0][1])) {
+          const intl = place[178][0][1].find((x) => Array.isArray(x) && x[1] === 2);
+          if (intl && typeof intl[0] === 'string') phoneInternational = intl[0];
+        }
+      }
+
+      // Website publik (bukan review link google)
+      let website = '';
+      if (Array.isArray(place[7]) && typeof place[7][0] === 'string') {
+        const w = place[7][0];
+        if (!w.includes('google.com/local/reviews')) {
+          website = w;
+        }
+      }
+
+      // Jam Operasional
+      const openingHours = [];
+      if (Array.isArray(place[203])) {
+        for (const d of place[203]) {
+          if (Array.isArray(d) && d[0] && Array.isArray(d[3]) && Array.isArray(d[3][0])) {
+            const day = d[0];
+            const hours = d[3][0][0];
+            if (day && hours) openingHours.push(`${day}: ${hours}`);
+          }
+        }
+      }
+
+      // URL Google Maps
+      let googleMapsUri = '';
+      if (placeId) {
+        googleMapsUri = `https://www.google.com/maps/place/?q=place_id:${placeId}`;
+      } else if (cid) {
+        googleMapsUri = `https://maps.google.com/?cid=${cid}`;
+      } else {
+        googleMapsUri = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`;
+      }
+
+      results.push({
+        placeId: placeId || `gmaps_${results.length + 1}`,
+        name,
+        category,
+        address,
+        location: { latitude: lat, longitude: lon },
+        phone: phone || phoneInternational,
+        phoneInternational: phoneInternational || phone,
+        website,
+        email: '',
+        emailSource: '',
+        rating,
+        reviewCount,
+        priceLevel: '',
+        businessStatus: 'OPERATIONAL',
+        openNow: null,
+        openingHours,
+        todayHours: openingHours[0] || '',
+        reviews: [],
+        googleMapsUri,
+        attribution: 'Data tempat: Google Maps Live (100% Real Scraped)'
+      });
+    }
+
+    return {
+      textQuery,
+      totalResults: results.length,
+      pagesFetched: 1,
+      reachedApiLimit: results.length >= limit,
+      places: results
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * 100% Real POI Finder via OpenStreetMap Overpass BBox + Nominatim
  * (Hanya mengembalikan tempat asli yang benar-benar terdaftar di peta, TANPA data palsu/rekayasa).
  */
@@ -719,6 +926,7 @@ module.exports = {
   normalizePlace,
   searchPlaces,
   searchPlacesSerper,
+  searchPlacesGoogleDirectScrape,
   searchPlacesFreeOsm,
   isPrivateIp,
   assertPublicHttpUrl,
