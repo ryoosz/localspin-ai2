@@ -206,12 +206,12 @@ test('L2 - Project Multi-Image Pool (up to 99 images), Topic-Matched Image Title
 test('L3 & L5 - Project A (99 Images) vs Project B (99 Images) Persistence, Multi-Tenant Isolation, & Auto-Spin API', async () => {
   const { dispatch } = await createSeededSessionApp();
 
-  // 1. Health & Version 1.21.1 check
+  // 1. Health & Version check
   const healthRes = await dispatch({ method: 'GET', url: '/api/v1/health' });
   assert.equal(healthRes.status, 200);
   const healthData = await healthRes.json();
   assert.equal(healthData.appIdentity, APP_IDENTITY);
-  assert.equal(healthData.version, '1.21.1');
+  assert.equal(healthData.version, APP_VERSION);
   assert.equal(healthData.maxImagesPerProject, 99);
 
   // 2. Save 99 images for Project A and 99 images for Project B independently
@@ -1150,7 +1150,7 @@ test('14. P0, P1 & P2 Security, Session Cookie, RBAC, Lockout & SSRF Regression 
   process.env.NODE_ENV = 'production';
 
   try {
-    assert.equal(APP_VERSION, '1.21.1', 'Server APP_VERSION must be aligned to 1.21.1');
+    assert.equal(APP_VERSION, '1.22.0', 'Server APP_VERSION must be aligned to 1.22.0');
 
     // Production app instance with seedDemo disabled by default
     const { db, dispatch } = createAppServer({ dbPath: ':memory:' });
@@ -1344,4 +1344,88 @@ test('14. P0, P1 & P2 Security, Session Cookie, RBAC, Lockout & SSRF Regression 
       process.env.NODE_ENV = prevNodeEnv;
     }
   }
+});
+
+test('15. Long-Tail Keyword Harvester (Google Suggest A–Z, Depth Expansion & Google Trends v1.22.0)', async () => {
+  const {
+    harvestLongTailKeywords,
+    fetchGoogleSuggestSingle,
+    fetchGoogleTrendsRelated,
+    INDO_QUESTION_MODIFIERS,
+    INDO_INTENT_MODIFIERS
+  } = require('../src/domain/longTailKeywordEngine');
+
+  assert.ok(INDO_QUESTION_MODIFIERS.includes('cara'), 'Question modifiers must include cara');
+  assert.ok(INDO_INTENT_MODIFIERS.includes('terdekat'), 'Intent modifiers must include terdekat');
+
+  // 1. Mock fetch implementation for isolated deterministic testing
+  const mockSuggestFetch = async (url) => {
+    const parsed = new URL(url);
+    const q = parsed.searchParams.get('q') || '';
+    const mockSuggestions = [
+      `${q} terbaik`,
+      `${q} murah`,
+      `${q} bandung`,
+      `${q} terpercaya`,
+      `cara ${q}`
+    ];
+    return {
+      json: async () => [q, mockSuggestions]
+    };
+  };
+
+  const directSuggestions = await fetchGoogleSuggestSingle('jasa pasang kanopi', {
+    fetchImpl: mockSuggestFetch
+  });
+  assert.ok(directSuggestions.length >= 3, 'Direct suggest must return array of keyword suggestions');
+  assert.ok(directSuggestions[0].includes('jasa pasang kanopi'), 'Suggestions must match seed phrase');
+
+  // 2. Full Harvester in A-Z Mode with simulated fetch
+  const harvestResult = await harvestLongTailKeywords({
+    baseKeyword: 'jasa pasang kanopi',
+    mode: 'az',
+    depth: 1,
+    maxResults: 100,
+    fetchImpl: mockSuggestFetch
+  });
+
+  assert.equal(harvestResult.baseKeyword, 'jasa pasang kanopi');
+  assert.ok(harvestResult.totalFound > 10, 'A-Z expansion must gather multiple unique variations');
+  assert.ok(Array.isArray(harvestResult.items), 'Items must be an array');
+  assert.ok(harvestResult.categorized.secondaryKeywords.length > 0, 'Must categorize secondary keywords');
+  assert.ok(harvestResult.categorized.semanticKeywords.length > 0, 'Must categorize semantic keywords');
+
+  // 3. Google Trends Fallback
+  const trendsResult = await fetchGoogleTrendsRelated('kanopi minimalis');
+  assert.ok(Array.isArray(trendsResult.top), 'Trends must return top queries');
+  assert.ok(Array.isArray(trendsResult.rising), 'Trends must return rising queries');
+  assert.ok(trendsResult.top.length > 0, 'Top trends queries must not be empty');
+
+  // 4. Server API Endpoint Verification with authenticated session
+  const { dispatch } = await createSeededSessionApp();
+  const apiHarvestRes = await dispatch({
+    method: 'POST',
+    url: '/api/v1/keywords/harvest',
+    body: {
+      keyword: 'resep kopi',
+      mode: 'questions',
+      maxResults: 30
+    }
+  });
+  assert.equal(apiHarvestRes.status, 200, 'POST /api/v1/keywords/harvest must succeed');
+  const apiHarvestData = await apiHarvestRes.json();
+  assert.equal(apiHarvestData.baseKeyword, 'resep kopi');
+  assert.ok(Array.isArray(apiHarvestData.items));
+
+  const apiTrendsRes = await dispatch({
+    method: 'POST',
+    url: '/api/v1/keywords/trends',
+    body: {
+      keyword: 'kopi susu gula aren'
+    }
+  });
+  assert.equal(apiTrendsRes.status, 200, 'POST /api/v1/keywords/trends must succeed');
+  const apiTrendsData = await apiTrendsRes.json();
+  assert.equal(apiTrendsData.keyword, 'kopi susu gula aren');
+  assert.ok(Array.isArray(apiTrendsData.top));
 });

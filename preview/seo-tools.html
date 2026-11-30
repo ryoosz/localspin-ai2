@@ -205,6 +205,9 @@
       <button type="button" class="seo-tab-btn" id="tabBtnFree" onclick="switchSeoTab('tabFree')">
         <span>🎁</span> 6. Free SEO Tools
       </button>
+      <button type="button" class="seo-tab-btn" id="tabBtnKeywords" onclick="switchSeoTab('tabKeywords')">
+        <span>🌱</span> 7. Long-Tail Harvester
+      </button>
     </div>
 
     <!-- ========================================== -->
@@ -775,6 +778,96 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
         </div>
       </section>
     </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 7: LONG-TAIL KEYWORD HARVESTER & GOOGLE TRENDS -->
+    <!-- ========================================== -->
+    <div id="tabKeywords" class="tab-pane" style="display: none;">
+      <section class="card" style="margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+          <div>
+            <span class="badge badge-pass" style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981;">100% GRATIS &bull; GOOGLE AUTOCOMPLETE SUGGEST A–Z</span>
+            <h2 style="font-size: 1.35rem; margin: 0.4rem 0 0.2rem;">Mesin Pemanen Long-Tail Keyword &amp; Google Trends</h2>
+            <p style="margin: 0; color: var(--text-secondary); font-size: 0.88rem;">
+              Ekspansi kata kunci utama dengan alfabet A–Z, angka 0–9, kata tanya (apa, cara, tips), dan kata niat beli/transaksional (harga, murah, terdekat, jasa) secara instan.
+            </p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="dashboard.html" class="btn btn-secondary btn-sm">Buka Studio (Dashboard) &rarr;</a>
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.25rem;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; margin-bottom: 1rem;">
+            <div>
+              <label class="form-label" for="harvesterBaseKeyword" style="font-weight: 700;">Kata Kunci Dasar (Seed Keyword)</label>
+              <input type="text" id="harvesterBaseKeyword" class="form-control" value="jasa pasang kanopi" placeholder="Contoh: resep ayam, jasa kanopi, sepatu lari" />
+            </div>
+            <div>
+              <label class="form-label" for="harvesterMode" style="font-weight: 700;">Mode Ekspansi</label>
+              <select id="harvesterMode" class="form-control">
+                <option value="all" selected>Semua Variasi (A–Z + Pertanyaan + Transaksional)</option>
+                <option value="az">Alfabet A–Z (Depth 1)</option>
+                <option value="recursive">Rekursif A–Z Mendalam (Depth 2)</option>
+                <option value="questions">Pertanyaan &amp; Cara (Informasional)</option>
+                <option value="commercial">Komersial (Harga, Biaya, Murah, Terdekat)</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="harvesterLanguage" style="font-weight: 700;">Bahasa &amp; Wilayah</label>
+              <select id="harvesterLanguage" class="form-control">
+                <option value="id" selected>Indonesia (hl=id, gl=id)</option>
+                <option value="en">Inggris / Global (hl=en, gl=us)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+            <button type="button" id="btnExecuteHarvesterMain" class="btn btn-primary" style="background: #10b981; border-color: #10b981; font-weight: 700; padding: 0.5rem 1.4rem;">
+              🚀 Mulai Panen Keyword
+            </button>
+            <button type="button" id="btnExecuteTrendsMain" class="btn btn-secondary" style="font-weight: 700;">
+              📈 Cek Kueri Terkait (Google Trends)
+            </button>
+            <button type="button" id="btnExportHarvesterCsv" class="btn btn-secondary btn-sm" style="margin-left: auto;">
+              💾 Ekspor Hasil (CSV)
+            </button>
+            <button type="button" id="btnCopyHarvesterList" class="btn btn-secondary btn-sm">
+              📋 Salin Semua
+            </button>
+          </div>
+        </div>
+
+        <div id="harvesterOutputCard" style="display: none; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <h3 id="harvesterResultTitle" style="margin: 0; font-size: 1.15rem; color: #10b981;">Hasil Pemanenan Long-Tail</h3>
+              <p id="harvesterResultSub" style="margin: 4px 0 0; font-size: 0.84rem; color: var(--text-secondary);">Ditemukan 0 variasi kata kunci unik.</p>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <span id="badgeHarvesterStats" class="badge badge-pass">0 Kata Kunci</span>
+            </div>
+          </div>
+
+          <div style="overflow-x: auto; max-height: 480px; overflow-y: auto;">
+            <table class="backlink-table">
+              <thead>
+                <tr>
+                  <th style="width: 48px;">#</th>
+                  <th>Variasi Long-Tail Keyword</th>
+                  <th style="width: 140px;">Kategori Intent</th>
+                  <th style="width: 90px;">Jumlah Kata</th>
+                  <th style="width: 110px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="harvesterTableTbody">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
@@ -803,7 +896,8 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
         tabIndexing: 'tabBtnIndexing',
         tabChecker: 'tabBtnChecker',
         tabRank: 'tabBtnRank',
-        tabFree: 'tabBtnFree'
+        tabFree: 'tabBtnFree',
+        tabKeywords: 'tabBtnKeywords'
       };
 
       Object.entries(btnMap).forEach(([k, btnId]) => {
@@ -2003,6 +2097,141 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
           navigator.clipboard.writeText(sopText).then(() => {
             alert('SOP & Template Pitch Outreach untuk Top 3 Target berhasil disalin ke clipboard!');
           });
+        });
+      }
+
+      // TAB 7: LONG-TAIL KEYWORD HARVESTER & GOOGLE TRENDS HANDLERS
+      let currentHarvestedKeywords = [];
+
+      const btnExecHarvester = document.getElementById('btnExecuteHarvesterMain');
+      if (btnExecHarvester) {
+        btnExecHarvester.addEventListener('click', async () => {
+          const kw = document.getElementById('harvesterBaseKeyword').value.trim();
+          if (!kw) return alert('Masukkan kata kunci dasar.');
+          const mode = document.getElementById('harvesterMode').value;
+          const lang = document.getElementById('harvesterLanguage').value;
+
+          const outCard = document.getElementById('harvesterOutputCard');
+          const tbody = document.getElementById('harvesterTableTbody');
+          const badge = document.getElementById('badgeHarvesterStats');
+          const title = document.getElementById('harvesterResultTitle');
+          const sub = document.getElementById('harvesterResultSub');
+
+          outCard.style.display = 'block';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:#10b981;">⏳ Sedang memanen saran Google Autocomplete A–Z...</td></tr>';
+
+          try {
+            const res = await fetch('/api/v1/keywords/harvest', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ keyword: kw, mode, hl: lang, gl: lang })
+            });
+            const data = await res.json();
+            currentHarvestedKeywords = data.items || [];
+            title.textContent = `Hasil Pemanenan Long-Tail: "${kw}"`;
+            sub.textContent = `Ditemukan ${currentHarvestedKeywords.length} variasi unik dari Google Suggest (Mode: ${mode.toUpperCase()}).`;
+            badge.textContent = `${currentHarvestedKeywords.length} Kata Kunci`;
+
+            renderHarvesterTable(currentHarvestedKeywords);
+          } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1rem; color:#ef4444;">Gagal memanen keyword: ${err.message}</td></tr>`;
+          }
+        });
+      }
+
+      const btnExecTrends = document.getElementById('btnExecuteTrendsMain');
+      if (btnExecTrends) {
+        btnExecTrends.addEventListener('click', async () => {
+          const kw = document.getElementById('harvesterBaseKeyword').value.trim();
+          if (!kw) return alert('Masukkan kata kunci dasar.');
+          const lang = document.getElementById('harvesterLanguage').value;
+
+          const outCard = document.getElementById('harvesterOutputCard');
+          const tbody = document.getElementById('harvesterTableTbody');
+          const badge = document.getElementById('badgeHarvesterStats');
+          const title = document.getElementById('harvesterResultTitle');
+          const sub = document.getElementById('harvesterResultSub');
+
+          outCard.style.display = 'block';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1.5rem; color:#10b981;">⏳ Mengambil tren kueri Google Trends Indonesia...</td></tr>';
+
+          try {
+            const res = await fetch('/api/v1/keywords/trends', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ keyword: kw, hl: lang, geo: lang === 'en' ? 'US' : 'ID' })
+            });
+            const data = await res.json();
+            const top = (data.top || []).map((t) => ({ keyword: t.query, category: 'Top Trends (Volume)', wordCount: t.query.split(' ').length, value: t.formattedValue }));
+            const rising = (data.rising || []).map((r) => ({ keyword: r.query, category: 'Rising Trends (Breakout)', wordCount: r.query.split(' ').length, value: r.formattedValue }));
+            currentHarvestedKeywords = [...top, ...rising];
+
+            title.textContent = `Google Trends Kueri Terkait: "${kw}"`;
+            sub.textContent = `Ditemukan ${top.length} Top Queries & ${rising.length} Rising (Naik Cepat) Queries.`;
+            badge.textContent = `${currentHarvestedKeywords.length} Tren Terkait`;
+
+            renderHarvesterTable(currentHarvestedKeywords);
+          } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:1rem; color:#ef4444;">Gagal mengambil data Trends: ${err.message}</td></tr>`;
+          }
+        });
+      }
+
+      function renderHarvesterTable(items = []) {
+        const tbody = document.getElementById('harvesterTableTbody');
+        if (!tbody) return;
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:1rem;">Tidak ada saran kata kunci yang ditemukan.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = items.map((it, idx) => `
+          <tr>
+            <td><strong>#${idx + 1}</strong></td>
+            <td><strong style="color: var(--text-primary);">${it.keyword}</strong> ${it.value ? `<span class="badge badge-sim" style="font-size:0.75rem;">${it.value}</span>` : ''}</td>
+            <td><span class="badge ${it.category && it.category.includes('Commercial') ? 'badge-pass' : 'badge-sim'}">${it.category || 'Long-Tail'}</span></td>
+            <td style="color: var(--text-secondary);">${it.wordCount || it.keyword.split(' ').length} kata</td>
+            <td>
+              <button type="button" class="btn btn-secondary btn-sm btn-copy-kw-item" data-kw="${it.keyword.replace(/"/g, '&quot;')}" style="padding: 2px 8px; font-size: 0.74rem;">Salin</button>
+            </td>
+          </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.btn-copy-kw-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const text = btn.getAttribute('data-kw');
+            navigator.clipboard.writeText(text).then(() => {
+              btn.textContent = '✓';
+              setTimeout(() => (btn.textContent = 'Salin'), 1500);
+            });
+          });
+        });
+      }
+
+      const btnCopyAllKw = document.getElementById('btnCopyHarvesterList');
+      if (btnCopyAllKw) {
+        btnCopyAllKw.addEventListener('click', () => {
+          if (!currentHarvestedKeywords.length) return alert('Belum ada hasil kata kunci untuk disalin.');
+          const text = currentHarvestedKeywords.map((k) => k.keyword).join('\n');
+          navigator.clipboard.writeText(text).then(() => alert(`✓ ${currentHarvestedKeywords.length} kata kunci disalin ke clipboard!`));
+        });
+      }
+
+      const btnExportKwCsv = document.getElementById('btnExportHarvesterCsv');
+      if (btnExportKwCsv) {
+        btnExportKwCsv.addEventListener('click', () => {
+          if (!currentHarvestedKeywords.length) return alert('Belum ada hasil kata kunci untuk diekspor.');
+          const rows = [['Rank', 'Keyword', 'Category', 'WordCount']];
+          currentHarvestedKeywords.forEach((it, i) => {
+            rows.push([i + 1, it.keyword, it.category || 'Long-Tail', it.wordCount || it.keyword.split(' ').length]);
+          });
+          const csv = 'data:text/csv;charset=utf-8,' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+          const link = document.createElement('a');
+          link.href = encodeURI(csv);
+          link.download = `long-tail-keywords-${new Date().toISOString().slice(0, 10)}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
         });
       }
     });

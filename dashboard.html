@@ -592,7 +592,40 @@
                 <button type="button" id="btnAutoSuggestKeywords" class="btn btn-secondary btn-sm" title="Langsung keluarkan saran Keyword Khusus, Semantic Keyword &amp; Related Entities dari Keyword Awal + Artikel Utama tanpa perlu ke Chatbot">
                   ⚡ Ekstrak Otomatis (Tanpa Chatbot)
                 </button>
-                <span id="kwMiniPromptStatus" style="font-size: 0.76rem; color: var(--text-muted);">Klik tombol (1) untuk membuat mini-prompt riset keyword terkait.</span>
+                <button type="button" id="btnGoogleSuggestExpand" class="btn btn-secondary btn-sm" style="border: 1.5px solid #2563eb; color: #1d4ed8; font-weight: 700; background: #eff6ff;" title="Ambil puluhan s/d ratusan variasi Long-Tail Keyword langsung dari Google Autocomplete Suggest A–Z & Trends secara gratis tanpa API key">
+                  🌐 Panen Google Suggest A–Z &amp; Trends
+                </button>
+                <span id="kwMiniPromptStatus" style="font-size: 0.76rem; color: var(--text-muted);">Klik tombol (1) untuk membuat mini-prompt atau (🌐 Panen Google Suggest) untuk riset otomatis.</span>
+              </div>
+
+              <!-- Panel Pemanenan Long-Tail Google Autocomplete (A-Z Expansion & Trends) -->
+              <div id="panelGoogleSuggestHarvester" style="display: none; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.45rem;">
+                  <strong style="font-size: 0.84rem; color: #166534; display: flex; align-items: center; gap: 6px;">
+                    <span>🌱</span> Mesin Pemanen Long-Tail Keyword Google (Gratis, Tanpa API Key &amp; A–Z Expansion)
+                  </strong>
+                  <span id="badgeSuggestHarvesterCount" class="badge badge-pass">0 Long-Tail Ditemukan</span>
+                </div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem;">
+                  <label style="font-size: 0.76rem; font-weight: 600; color: #1e293b;">Mode Ekspansi:</label>
+                  <select id="selectSuggestMode" class="form-control" style="width: auto; height: 30px; font-size: 0.76rem; padding: 2px 8px;">
+                    <option value="all" selected>Semua Variasi (A–Z + Pertanyaan + Transaksional)</option>
+                    <option value="az">Ekspansi Alfabet A–Z (Depth 1)</option>
+                    <option value="recursive">Ekspansi Rekursif Mendalam (Depth 2)</option>
+                    <option value="questions">Pertanyaan &amp; Cara (Informasional)</option>
+                    <option value="commercial">Komersial (Harga, Biaya, Murah, Terdekat)</option>
+                  </select>
+                  <button type="button" id="btnExecuteSuggestHarvest" class="btn btn-primary btn-sm" style="font-size: 0.76rem; padding: 3px 12px; font-weight: 700; background: #16a34a; border-color: #16a34a;">
+                    🚀 Mulai Panen Keyword
+                  </button>
+                  <button type="button" id="btnFetchGoogleTrends" class="btn btn-secondary btn-sm" style="font-size: 0.76rem; padding: 3px 10px;" title="Ambil kueri terkait (Top & Rising) dari Google Trends Indonesia">
+                    📈 Cek Google Trends
+                  </button>
+                  <button type="button" id="btnApplySuggestToChecklist" class="btn btn-whatsapp btn-sm" style="font-size: 0.76rem; padding: 3px 12px; font-weight: 700;">
+                    📥 Masukkan ke Checklist 1B-1 &rarr;
+                  </button>
+                </div>
+                <div id="suggestHarvesterResultsBox" style="max-height: 160px; overflow-y: auto; background: #ffffff; border: 1px solid #bbf7d0; border-radius: 6px; padding: 6px 10px; font-size: 0.75rem; color: #1e293b; font-family: var(--font-mono); white-space: pre-wrap;">Klik tombol "🚀 Mulai Panen Keyword" untuk mengekstraksi saran Google Autocomplete A–Z secara otomatis...</div>
               </div>
 
               <!-- Kotak Output Mini-Prompt (Muncul saat tombol 1 diklik) -->
@@ -4644,6 +4677,128 @@ if __name__ == '__main__':
 
       document.getElementById('btnBridgeChecklistToPrompt')?.addEventListener('click', (e) => {
         applyChecklistAndBridgeToPrompt(e.currentTarget || document.getElementById('btnBridgeChecklistToPrompt'));
+      });
+
+      // ==========================================================
+      // GOOGLE AUTOCOMPLETE (SUGGEST A–Z & TRENDS) HARVESTER
+      // ==========================================================
+      let latestGoogleSuggestHarvesterResult = null;
+
+      document.getElementById('btnGoogleSuggestExpand')?.addEventListener('click', () => {
+        const panel = document.getElementById('panelGoogleSuggestHarvester');
+        if (!panel) return;
+        const isHidden = panel.style.display === 'none';
+        panel.style.display = isHidden ? 'block' : 'none';
+        if (isHidden) {
+          const qpk = document.getElementById('quizPrimaryKeyword')?.value || inputTopic.value || '';
+          const resBox = document.getElementById('suggestHarvesterResultsBox');
+          if (resBox && !latestGoogleSuggestHarvesterResult) {
+            resBox.textContent = `Kata kunci target: "${qpk || '...'}"\nKlik tombol "🚀 Mulai Panen Keyword" untuk mengekstraksi saran Google Autocomplete A–Z secara otomatis...`;
+          }
+        }
+      });
+
+      document.getElementById('btnExecuteSuggestHarvest')?.addEventListener('click', async () => {
+        const qpk = document.getElementById('quizPrimaryKeyword')?.value || inputTopic.value || '';
+        if (!qpk.trim()) return alert('Masukkan Keyword Awal / Primary Keyword terlebih dahulu.');
+
+        const mode = document.getElementById('selectSuggestMode')?.value || 'all';
+        const resBox = document.getElementById('suggestHarvesterResultsBox');
+        const badge = document.getElementById('badgeSuggestHarvesterCount');
+        if (resBox) resBox.textContent = `⏳ Sedang memanen saran Google Autocomplete A–Z untuk "${qpk}" (Mode: ${mode})...`;
+
+        try {
+          const res = await fetch('/api/v1/keywords/harvest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keyword: qpk, mode, hl: 'id', gl: 'id' })
+          });
+          const data = await res.json();
+          latestGoogleSuggestHarvesterResult = data;
+          const items = data.items || [];
+          if (badge) badge.textContent = `${items.length} Long-Tail Ditemukan`;
+
+          if (resBox) {
+            if (!items.length) {
+              resBox.textContent = 'Tidak ada saran keyword yang ditemukan dari Google Autocomplete.';
+            } else {
+              const previewLines = items.slice(0, 45).map((it, i) => `${i + 1}. ${it.keyword} [${it.category}] (${it.wordCount} kata)`);
+              resBox.textContent = `✓ Berhasil memanen ${items.length} long-tail keywords dari Google Suggest:\n\n${previewLines.join('\n')}${items.length > 45 ? `\n...dan ${items.length - 45} kata kunci lainnya.` : ''}\n\n👉 Klik tombol "📥 Masukkan ke Checklist 1B-1" untuk memilih & menghubungkannya ke Prompt Artikel!`;
+            }
+          }
+        } catch (err) {
+          if (resBox) resBox.textContent = `Gagal memanen saran Google Suggest: ${err.message}`;
+        }
+      });
+
+      document.getElementById('btnFetchGoogleTrends')?.addEventListener('click', async () => {
+        const qpk = document.getElementById('quizPrimaryKeyword')?.value || inputTopic.value || '';
+        if (!qpk.trim()) return alert('Masukkan Keyword Awal / Primary Keyword terlebih dahulu.');
+
+        const resBox = document.getElementById('suggestHarvesterResultsBox');
+        const badge = document.getElementById('badgeSuggestHarvesterCount');
+        if (resBox) resBox.textContent = `⏳ Mengambil kueri terkait (Top & Rising) dari Google Trends Indonesia untuk "${qpk}"...`;
+
+        try {
+          const res = await fetch('/api/v1/keywords/trends', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keyword: qpk, hl: 'id', geo: 'ID' })
+          });
+          const data = await res.json();
+          const top = data.top || [];
+          const rising = data.rising || [];
+          const allTrends = [...top, ...rising];
+          if (badge) badge.textContent = `${allTrends.length} Tren Terkait`;
+
+          const lines = [];
+          lines.push(`=== TOP QUERIES (VOLUME TINGGI) ===`);
+          top.forEach((t, i) => lines.push(`${i + 1}. ${t.query} (Volume/Indeks: ${t.formattedValue})`));
+          lines.push(`\n=== RISING QUERIES (TREN NAIK PESAT) ===`);
+          rising.forEach((r, i) => lines.push(`${i + 1}. ${r.query} (Pertumbuhan: ${r.formattedValue})`));
+
+          if (resBox) {
+            resBox.textContent = lines.join('\n') + `\n\n👉 Klik tombol "📥 Masukkan ke Checklist 1B-1" untuk menggabungkan tren ini ke checklist!`;
+          }
+
+          if (!latestGoogleSuggestHarvesterResult) {
+            latestGoogleSuggestHarvesterResult = { categorized: { secondaryKeywords: [], semanticKeywords: [], questionKeywords: [] }, items: [] };
+          }
+          top.forEach((t) => latestGoogleSuggestHarvesterResult.categorized.secondaryKeywords.push(t.query));
+          rising.forEach((r) => latestGoogleSuggestHarvesterResult.categorized.semanticKeywords.push(r.query));
+        } catch (err) {
+          if (resBox) resBox.textContent = `Gagal mengambil Google Trends: ${err.message}`;
+        }
+      });
+
+      document.getElementById('btnApplySuggestToChecklist')?.addEventListener('click', () => {
+        if (!latestGoogleSuggestHarvesterResult) {
+          return alert('Jalankan "Mulai Panen Keyword" atau "Cek Google Trends" terlebih dahulu.');
+        }
+        const cat = latestGoogleSuggestHarvesterResult.categorized || {};
+        const sec = cat.secondaryKeywords || [];
+        const sem = cat.semanticKeywords || [];
+        const qk = cat.questionKeywords || [];
+
+        const secWrap = document.getElementById('kwChecklistSecondary');
+        const semWrap = document.getElementById('kwChecklistSemantic');
+        const panel = document.getElementById('keywordChecklistPanel');
+
+        if (secWrap && sec.length) {
+          sec.slice(0, 15).forEach((kw) => appendKeywordChipToContainer(secWrap, kw, true));
+        }
+        if (semWrap && (sem.length || qk.length)) {
+          [...sem.slice(0, 10), ...qk.slice(0, 5)].forEach((kw) => appendKeywordChipToContainer(semWrap, kw, true));
+        }
+        if (panel) panel.style.display = 'block';
+        updateKeywordChecklistLiveCounter();
+
+        const badge = document.getElementById('kwChecklistSavedBadge');
+        if (badge) {
+          badge.className = 'badge badge-warn';
+          badge.textContent = `✓ ${sec.length + sem.length + qk.length} Long-Tail ditambahkan! Centang & klik Hubungkan / Simpan Checklist`;
+        }
+        alert(`✓ Berhasil memasukkan ${sec.length + sem.length + qk.length} variasi long-tail keyword ke kolom Checklist 1B-1!`);
       });
 
       document.getElementById('btnSaveKeywordChecklist')?.addEventListener('click', (e) => {

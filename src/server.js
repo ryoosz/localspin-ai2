@@ -50,6 +50,10 @@ const {
   runBacklinkMiner
 } = require('./domain/backlinkMinerEngine');
 const {
+  harvestLongTailKeywords,
+  fetchGoogleTrendsRelated
+} = require('./domain/longTailKeywordEngine');
+const {
   DEAD_WEB_PLATFORMS,
   ZOMBIE_PLATFORMS,
   huntDeadWebsites,
@@ -104,7 +108,7 @@ const {
 } = require('./auth');
 
 const APP_IDENTITY = 'LocalSpin-AI-SaaS';
-const APP_VERSION = '1.21.1';
+const APP_VERSION = '1.22.0';
 
 function sendJson(res, status, payload, requestId, extraHeaders = {}) {
   const body = JSON.stringify({ ...payload, requestId });
@@ -1233,6 +1237,45 @@ function createAppServer({ dbPath = ':memory:', seedDemo = process.env.WEVO_SEED
         const xml = body.xml || body.sitemapXml || '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://wevo.biz.id/</loc></url><url><loc>https://wevo.biz.id/layanan</loc></url></urlset>';
         const extracted = extractSitemapUrlsFromXml(xml);
         return sendJson(res, 200, { message: 'Ekstraksi URL dari sitemap XML berhasil.', ...extracted }, requestId);
+      }
+
+      // 10X. Long-Tail Keyword Harvester (Google Autocomplete A-Z & Recursive Expansion)
+      if (req.method === 'POST' && pathname === '/api/v1/keywords/harvest') {
+        const body = await parseJsonBody(req);
+        const baseKeyword = body.keyword || body.baseKeyword || '';
+        if (!String(baseKeyword).trim()) {
+          return sendJson(res, 400, { error: 'Parameter keyword wajib diisi.' }, requestId);
+        }
+
+        const harvest = await harvestLongTailKeywords({
+          baseKeyword,
+          mode: body.mode || 'all',
+          depth: Number(body.depth) || 1,
+          maxResults: Number(body.maxResults) || 250,
+          includeDigits: body.includeDigits !== false,
+          includeModifiers: body.includeModifiers !== false,
+          hasdataApiKey: body.hasdataApiKey || process.env.HASDATA_API_KEY || '',
+          hl: body.hl || 'id',
+          gl: body.gl || 'id'
+        });
+
+        return sendJson(res, 200, { message: 'Pemanenan long-tail keyword selesai.', ...harvest }, requestId);
+      }
+
+      // 10Y. Google Trends Related Queries
+      if (req.method === 'POST' && pathname === '/api/v1/keywords/trends') {
+        const body = await parseJsonBody(req);
+        const keyword = body.keyword || '';
+        if (!String(keyword).trim()) {
+          return sendJson(res, 400, { error: 'Parameter keyword wajib diisi.' }, requestId);
+        }
+
+        const trends = await fetchGoogleTrendsRelated(keyword, {
+          hl: body.hl || 'id',
+          geo: body.geo || 'ID'
+        });
+
+        return sendJson(res, 200, { keyword, message: 'Data Google Trends berhasil diambil.', ...trends }, requestId);
       }
 
       // 11. Serve Static Public HTML & Assets (Blocked from src/, data/, tests/, ops/, dotfiles)
