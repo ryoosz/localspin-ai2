@@ -2731,9 +2731,13 @@ harga-kanopi-murah</textarea>
             mapInfo.textContent = `${names.length} nama siap. Belum ada gambar dipilih.`;
           } else {
             const firstExt = getRenamerExt(selFiles[0].name);
-            mapInfo.innerHTML = `${selFiles.length} gambar &larr; ${names.length} nama<br>` +
+            const totalTarget = Math.max(selFiles.length, names.length);
+            const dupNote = selFiles.length < names.length
+              ? `<br><span style="color:#fbbf24;">♻️ ${selFiles.length} gambar diduplikasi otomatis hingga target ${totalTarget} file tercapai.</span>`
+              : '';
+            mapInfo.innerHTML = `${selFiles.length} gambar &rarr; <strong>${totalTarget} file output</strong> (${names.length} nama)<br>` +
               `<span style="color:#60a5fa;">${selFiles[0].name}</span> &rarr; ` +
-              `<span style="color:#39d98a; font-weight:700;">${names[0]}.${firstExt}</span>`;
+              `<span style="color:#39d98a; font-weight:700;">${names[0]}.${firstExt}</span>${dupNote}`;
           }
         }
       }
@@ -2905,7 +2909,9 @@ harga-kanopi-murah</textarea>
 
         if (selFiles.length && names.length) {
           const used = new Set();
-          selFiles.forEach((f, idx) => {
+          const totalTarget = Math.max(selFiles.length, names.length);
+          for (let idx = 0; idx < totalTarget; idx++) {
+            const f = selFiles[idx % selFiles.length];
             const e = '.' + getRenamerExt(f.name);
             const base = names[idx % names.length];
             let newName = base + e;
@@ -2917,14 +2923,14 @@ harga-kanopi-murah</textarea>
             const altText = base.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()).trim();
             renamerCurrentBatch.push({
               index: idx + 1,
-              originalName: f.name,
+              originalName: f.name + (idx >= selFiles.length ? ' (duplikat)' : ''),
               newName,
               baseName: base,
               ext: e,
               previewUrl: f.previewUrl,
               seoAltText: altText
             });
-          });
+          }
         }
 
         if (!tbody) return;
@@ -3122,8 +3128,10 @@ harga-kanopi-murah</textarea>
         try {
           const zipEntries = [];
           const used = new Set();
-          for (let i = 0; i < selFiles.length; i++) {
-            const f = selFiles[i];
+          const bytesCache = new Map();
+          const totalTarget = Math.max(selFiles.length, names.length);
+          for (let i = 0; i < totalTarget; i++) {
+            const f = selFiles[i % selFiles.length];
             const e = '.' + getRenamerExt(f.name);
             const base = names[i % names.length];
             let newName = base + e;
@@ -3132,8 +3140,13 @@ harga-kanopi-murah</textarea>
               newName = `${base}-${c++}${e}`;
             }
             used.add(newName.toLowerCase());
-            const buf = await f.file.arrayBuffer();
-            zipEntries.push({ name: newName, content: new Uint8Array(buf) });
+            let u8 = bytesCache.get(f.id);
+            if (!u8) {
+              const buf = await f.file.arrayBuffer();
+              u8 = new Uint8Array(buf);
+              bytesCache.set(f.id, u8);
+            }
+            zipEntries.push({ name: newName, content: u8 });
           }
           const zipBytes = window.LocalSpinClient.clientBuildZipUint8Array(zipEntries);
           const blob = new Blob([zipBytes], { type: 'application/zip' });
@@ -3171,11 +3184,19 @@ harga-kanopi-murah</textarea>
         let ok = 0;
         let fail = 0;
         const used = new Set();
-        for (let i = 0; i < selFiles.length; i++) {
-          const f = selFiles[i];
+        const totalTarget = Math.max(selFiles.length, names.length);
+        const fileBlobCache = new Map();
+        const createdNames = new Set();
+
+        for (let i = 0; i < totalTarget; i++) {
+          const f = selFiles[i % selFiles.length];
           try {
-            const srcHandle = await dir.getFileHandle(f.name);
-            const blob = await srcHandle.getFile();
+            let blob = fileBlobCache.get(f.id);
+            if (!blob) {
+              const srcHandle = await dir.getFileHandle(f.name);
+              blob = await srcHandle.getFile();
+              fileBlobCache.set(f.id, blob);
+            }
             const e = '.' + getRenamerExt(f.name);
             const base = names[i % names.length];
             let newName = base + e;
@@ -3184,17 +3205,23 @@ harga-kanopi-murah</textarea>
               newName = `${base}-${c++}${e}`;
             }
             used.add(newName.toLowerCase());
+            createdNames.add(newName);
             const destHandle = await dir.getFileHandle(newName, { create: true });
             const w = await destHandle.createWritable();
             await w.write(blob);
             await w.close();
-            if (newName !== f.name) await dir.removeEntry(f.name);
             ok++;
           } catch (_) {
             fail++;
           }
         }
-        alert(`Selesai.\nBerhasil: ${ok}\nGagal: ${fail}`);
+        // Hapus file sumber asli hanya jika namanya tidak dipakai di hasil baru
+        for (const f of selFiles) {
+          if (!createdNames.has(f.name)) {
+            try { await dir.removeEntry(f.name); } catch (_) {}
+          }
+        }
+        alert(`Selesai.\nBerhasil: ${ok} file\nGagal: ${fail}`);
       });
 
       document.getElementById('btnRenamerExportCsv')?.addEventListener('click', () => {
@@ -3202,12 +3229,16 @@ harga-kanopi-murah</textarea>
         if (!names.length) return alert('Belum ada hasil nama yang di-generate.');
         const headers = ['No', 'Nama_File_Asli', 'Nama_File_Baru_SEO', 'Alt_Text_Google_Images'];
         const selFiles = getSelectedRenamerFiles();
-        const rows = names.map((base, idx) => {
-          const orig = selFiles[idx] ? selFiles[idx].name : '-';
-          const ext = selFiles[idx] ? '.' + getRenamerExt(orig) : '.jpg';
+        const totalTarget = Math.max(selFiles.length, names.length);
+        const rows = [];
+        for (let idx = 0; idx < totalTarget; idx++) {
+          const base = names[idx % names.length];
+          const srcFile = selFiles.length ? selFiles[idx % selFiles.length] : null;
+          const orig = srcFile ? srcFile.name : '-';
+          const ext = srcFile ? '.' + getRenamerExt(orig) : '.jpg';
           const alt = base.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-          return [idx + 1, orig, `${base}${ext}`, alt];
-        });
+          rows.push([idx + 1, orig, `${base}${ext}`, alt]);
+        }
         const csv = window.LocalSpinClient.buildCleanCsvString(headers, rows);
         window.LocalSpinClient.clientDownloadFile(`spinrenamer-seo-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8;');
       });
