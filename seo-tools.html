@@ -1022,12 +1022,18 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
             <div class="renamer-panel-bd">
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                 <div>
-                  <label class="form-label" for="selectRenamerWilayah" style="font-size: 0.78rem; font-weight: 700;">Provinsi (multi-pilih &bull; Ctrl/Shift)</label>
-                  <select id="selectRenamerWilayah" multiple class="form-control" style="height: 145px; font-size: 0.8rem; padding: 4px;"></select>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                    <label class="form-label" for="selectRenamerWilayah" style="font-size: 0.78rem; font-weight: 700; margin: 0;">Provinsi (38 Provinsi &bull; Multi)</label>
+                    <button type="button" id="btnRenamerAllProv" class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 1px 6px;">Semua</button>
+                  </div>
+                  <select id="selectRenamerWilayah" multiple class="form-control" style="height: 150px; font-size: 0.8rem; padding: 4px;"></select>
                 </div>
                 <div>
-                  <label class="form-label" for="selectRenamerKota" style="font-size: 0.78rem; font-weight: 700;">Kota / Kabupaten (multi-pilih)</label>
-                  <select id="selectRenamerKota" multiple class="form-control" style="height: 145px; font-size: 0.8rem; padding: 4px;"></select>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                    <label class="form-label" for="selectRenamerKota" style="font-size: 0.78rem; font-weight: 700; margin: 0;">Kota / Kabupaten (Multi)</label>
+                    <button type="button" id="btnRenamerAllKota" class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 1px 6px;">Semua</button>
+                  </div>
+                  <select id="selectRenamerKota" multiple class="form-control" style="height: 150px; font-size: 0.8rem; padding: 4px;"></select>
                 </div>
               </div>
 
@@ -1037,24 +1043,72 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
                   <textarea id="textareaRenamerWilayah" class="form-control" rows="4" placeholder="Beji&#10;Pancoran Mas&#10;Sukmajaya" style="font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem;"></textarea>
                 </div>
                 <div>
-                  <label class="form-label" for="textareaRenamerKata" style="font-size: 0.78rem; font-weight: 700;">Kata kunci / kategori (1 per baris)</label>
+                  <label class="form-label" for="textareaRenamerKata" style="font-size: 0.78rem; font-weight: 700;">Daftar Kata Kunci / Kategori (1 per baris)</label>
                   <textarea id="textareaRenamerKata" class="form-control" rows="4" placeholder="jasa-pasang-kanopi&#10;kanopi-minimalis&#10;bengkel-las-terdekat" style="font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem;">jasa-pasang-kanopi
 kanopi-baja-ringan
 harga-kanopi-murah</textarea>
                 </div>
               </div>
 
-              <label class="form-label" style="font-size: 0.78rem; font-weight: 700;">Rentang Angka</label>
-              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem;">
-                <div>
-                  <input type="number" id="inputRenamerNumMin" class="form-control" value="1" placeholder="Min" title="Angka minimum" />
+              <!-- Alur Kata Kunci & ChatGPT (1 Kata Kunci -> Generate Prompt -> Copy -> Tempel Hasil) -->
+              <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem;">
+                <div style="font-size: 0.78rem; font-weight: 700; color: #39d98a; margin-bottom: 0.45rem;">
+                  🤖 Alur Kata Kunci &amp; Spintax ChatGPT (1 Keyword &rarr; Generate Prompt &rarr; Copy ke ChatGPT &rarr; Tempel Hasil)
                 </div>
-                <div>
-                  <input type="number" id="inputRenamerNumMax" class="form-control" value="999" placeholder="Max" title="Angka maksimum" />
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.45rem; flex-wrap: wrap;">
+                  <input type="text" id="inputRenamerSeedKeyword" class="form-control" style="flex: 1; min-width: 180px; font-size: 0.82rem;" value="jasa pasang kanopi minimalis" placeholder="Masukkan 1 kata kunci utama..." />
+                  <button type="button" id="btnRenamerGenPrompt" class="btn btn-primary btn-sm" style="background: #10b981; border-color: #10b981; font-weight: 700;">⚡ 1. Generate Prompt</button>
                 </div>
-                <div>
-                  <input type="number" id="inputRenamerNumPad" class="form-control" value="3" min="0" max="8" placeholder="Pad (3 = 001)" title="Jumlah digit padding, 0 = tanpa padding" />
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                  <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                      <span style="font-size: 0.72rem; color: var(--text-secondary);">2. Prompt Siap Salin ke ChatGPT:</span>
+                      <button type="button" id="btnRenamerCopyPrompt" class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 1px 7px;">📋 Copy Prompt</button>
+                    </div>
+                    <textarea id="textareaRenamerPromptOut" class="form-control" rows="3" readonly placeholder="Klik '⚡ 1. Generate Prompt' untuk membuat prompt ChatGPT..." style="font-size: 0.74rem; color: #93c5fd;"></textarea>
+                  </div>
+                  <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                      <span style="font-size: 0.72rem; color: var(--text-secondary);">3. Tempel Hasil ChatGPT di Sini:</span>
+                      <button type="button" id="btnRenamerMergeChatbot" class="btn btn-primary btn-sm" style="font-size: 0.68rem; padding: 1px 7px;">↳ Masukkan ke Kata &amp; Pola</button>
+                    </div>
+                    <textarea id="textareaRenamerChatbot" class="form-control" rows="3" placeholder="Tempel hasil variasi kata kunci & spintax dari ChatGPT di sini..." style="font-family: ui-monospace, Consolas, monospace; font-size: 0.74rem;"></textarea>
+                  </div>
                 </div>
+              </div>
+
+              <!-- Rentang Angka + Penjelasan -->
+              <div style="margin-bottom: 0.75rem;">
+                <label class="form-label" style="font-size: 0.78rem; font-weight: 700; margin-bottom: 4px;">Rentang Angka &amp; Penomoran (<span style="font-weight: 400; color: var(--text-secondary);">Token [angka]</span>)</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem;">
+                  <div>
+                    <span style="display: block; font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 2px;">Angka Min</span>
+                    <input type="number" id="inputRenamerNumMin" class="form-control" value="1" placeholder="Min" />
+                  </div>
+                  <div>
+                    <span style="display: block; font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 2px;">Angka Max</span>
+                    <input type="number" id="inputRenamerNumMax" class="form-control" value="999" placeholder="Max" />
+                  </div>
+                  <div>
+                    <span style="display: block; font-size: 0.7rem; color: var(--text-secondary); margin-bottom: 2px;">Digit Padding (Nol Depan)</span>
+                    <input type="number" id="inputRenamerNumPad" class="form-control" value="3" min="0" max="8" placeholder="Pad (3 = 001)" />
+                  </div>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 4px; line-height: 1.45;">
+                  💡 <strong>Cara Pakai Rentang Angka:</strong> Angka acak antara <em>Min &ndash; Max</em> akan disisipkan ke token <code>[angka]</code>. <strong>Digit Padding</strong> menambahkan nol di depan: isi <code>0</code> untuk angka biasa (<code>1, 15</code>), <code>3</code> untuk 3 digit (<code>001, 015</code>), atau pakai <code>[angka:4]</code> untuk 4 digit (<code>0001</code>).
+                </div>
+              </div>
+
+              <!-- Teknik Pola Nama File -->
+              <div style="margin-bottom: 0.55rem;">
+                <label class="form-label" for="selectRenamerTechnique" style="font-size: 0.78rem; font-weight: 700;">Pilih Jenis Teknik Pola Nama File (Google Images SEO)</label>
+                <select id="selectRenamerTechnique" class="form-control" style="font-size: 0.82rem;">
+                  <option value="local_seo">1. Teknik Local SEO Dominator (Kata + Kota + Wilayah + Angka)</option>
+                  <option value="spintax_desc">2. Teknik Spintax Deskriptif (Foto/Gambar/Dokumentasi + Keunggulan + Lokasi)</option>
+                  <option value="commercial_intent">3. Teknik Commercial / Transaksional (Harga, Promo, Jasa, Pusat + Lokasi)</option>
+                  <option value="catalog_serial">4. Teknik Nomor Seri &amp; Katalog Produk (Seri 4-Digit + Tanggal)</option>
+                  <option value="anti_dup_hash">5. Teknik Mass Upload Anti-Duplikat (Injeksi Lokasi + Kode Acak 6-Digit)</option>
+                </select>
               </div>
 
               <label class="form-label" for="inputRenamerPattern" style="font-size: 0.78rem; font-weight: 700;">Pola nama (boleh banyak baris &mdash; satu baris satu pola)</label>
@@ -1073,17 +1127,23 @@ harga-kanopi-murah</textarea>
                 <button type="button" class="renamer-chip btn-renamer-var" data-var="{foto|gambar|jasa}">{foto|gambar|jasa}</button>
               </div>
 
-              <div style="display: grid; grid-template-columns: 150px 1fr; gap: 0.75rem; align-items: end; margin-bottom: 0.75rem;">
+              <div style="display: grid; grid-template-columns: 120px 1fr auto; gap: 0.65rem; align-items: end; margin-bottom: 0.75rem;">
                 <div>
                   <label class="form-label" for="inputRenamerCount" style="font-size: 0.78rem; font-weight: 700;">Jumlah output</label>
                   <input type="number" id="inputRenamerCount" class="form-control" value="30" min="1" max="5000" />
                 </div>
-                <div style="display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: 6px; font-size: 0.8rem;">
+                <div>
+                  <label class="form-label" for="selectRenamerCaseMode" style="font-size: 0.78rem; font-weight: 700;">Format Huruf (Case)</label>
+                  <select id="selectRenamerCaseMode" class="form-control" style="font-size: 0.8rem;">
+                    <option value="lowercase" selected>lowercase semua (jasa-kanopi-depok)</option>
+                    <option value="uppercase">UPPERCASE SEMUA (JASA-KANOPI-DEPOK)</option>
+                    <option value="titlecase">Awalan Uppercase / Title Case (Jasa-Kanopi-Depok)</option>
+                    <option value="original">Sesuai Pola Asli</option>
+                  </select>
+                </div>
+                <div style="padding-bottom: 6px; font-size: 0.8rem;">
                   <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-                    <input type="checkbox" id="chkRenamerUniq" checked /> Unik (anti kembar)
-                  </label>
-                  <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-                    <input type="checkbox" id="chkRenamerLowercase" checked /> Lowercase (SEO)
+                    <input type="checkbox" id="chkRenamerUniq" checked /> Unik
                   </label>
                 </div>
               </div>
@@ -1093,20 +1153,11 @@ harga-kanopi-murah</textarea>
                 <button type="button" id="btnRenamerCopyNames" class="btn btn-secondary" style="flex: 1;">📋 Salin</button>
                 <button type="button" id="btnRenamerClearOut" class="btn btn-secondary" style="flex: 1;">✕ Bersihkan</button>
               </div>
-              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                 <button type="button" id="btnRenamerDownloadZip" class="btn btn-primary" style="flex: 1; font-weight: 700;">⬇ Unduh ZIP (nama baru)</button>
                 <button type="button" id="btnRenamerDirectDisk" class="btn btn-secondary" style="flex: 1; border-color: #3b82f6; color: #60a5fa;">✎ Rename langsung (Chrome)</button>
                 <button type="button" id="btnRenamerExportCsv" class="btn btn-secondary btn-sm">💾 CSV + Alt Text</button>
               </div>
-
-              <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.75rem 0;" />
-
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 0.4rem;">
-                <label class="form-label" for="textareaRenamerChatbot" style="font-size: 0.78rem; font-weight: 700; margin: 0;">🤖 Tempel hasil Chatbot (spintax) &rarr; gabung ke Pola</label>
-                <button type="button" id="btnRenamerCopyPrompt" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 2px 8px;">📋 Salin Prompt Chatbot</button>
-              </div>
-              <textarea id="textareaRenamerChatbot" class="form-control" rows="3" placeholder="{jasa pasang kanopi|bengkel las} {murah|terbaik} [kota] [wilayah] [angka]&#10;{harga|paket} [kata] {di|area} [kota]" style="font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem;"></textarea>
-              <button type="button" id="btnRenamerMergeChatbot" class="btn btn-secondary btn-sm" style="margin-top: 0.45rem;">↳ Gabungkan ke Pola</button>
             </div>
           </div>
         </div>
@@ -1165,6 +1216,7 @@ harga-kanopi-murah</textarea>
     </div>
   </footer>
 
+  <script src="assets/regionsData.js?v=1.22.2"></script>
   <script src="assets/app.js?v=1.22.2"></script>
   <script>
     // Tab switching
@@ -2773,9 +2825,20 @@ harga-kanopi-murah</textarea>
 
         const count = Math.max(1, Math.min(5000, Number(document.getElementById('inputRenamerCount')?.value) || 30));
         const uniq = Boolean(document.getElementById('chkRenamerUniq')?.checked);
-        const lower = Boolean(document.getElementById('chkRenamerLowercase')?.checked);
+        const caseMode = document.getElementById('selectRenamerCaseMode')?.value || 'lowercase';
         const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
         const pickArr = (arr) => (arr && arr.length ? arr[Math.floor(Math.random() * arr.length)] : '');
+
+        const applyCaseMode = (str) => {
+          if (caseMode === 'lowercase') return str.toLowerCase();
+          if (caseMode === 'uppercase') return str.toUpperCase();
+          if (caseMode === 'titlecase') {
+            return str
+              .toLowerCase()
+              .replace(/(^|[-_\s])([a-z0-9])/g, (m, sep, ch) => sep + ch.toUpperCase());
+          }
+          return str;
+        };
 
         const out = [];
         const seen = new Set();
@@ -2808,7 +2871,7 @@ harga-kanopi-murah</textarea>
             line = window.LocalSpinClient.clientResolveSpintax(line);
           }
           line = sanitizeRenamerBase(line);
-          if (lower) line = line.toLowerCase();
+          line = applyCaseMode(line);
           if (!line) continue;
           const key = line.toLowerCase();
           if (uniq && seen.has(key)) continue;
@@ -2924,6 +2987,34 @@ harga-kanopi-murah</textarea>
       selectRenamerKota?.addEventListener('change', populateRenamerKecamatanFromKota);
       document.getElementById('btnRenamerSyncStudio')?.addEventListener('click', () => syncFromStudioGenerator(false));
 
+      document.getElementById('btnRenamerAllProv')?.addEventListener('click', () => {
+        if (!selectRenamerWilayah) return;
+        Array.from(selectRenamerWilayah.options).forEach((o) => { o.selected = true; });
+        populateRenamerKota(false);
+        Array.from(selectRenamerKota.options).forEach((o) => { o.selected = true; });
+        populateRenamerKecamatanFromKota();
+      });
+
+      document.getElementById('btnRenamerAllKota')?.addEventListener('click', () => {
+        if (!selectRenamerKota) return;
+        Array.from(selectRenamerKota.options).forEach((o) => { o.selected = true; });
+        populateRenamerKecamatanFromKota();
+      });
+
+      const RENAMER_TECHNIQUES = {
+        local_seo: `[kata]-[kota]-[wilayah]-[angka]\n{jual|jasa|harga|pusat}-[kata]-{di|area|kawasan}-[wilayah]-[kota]-[angka]`,
+        spintax_desc: `{foto|gambar|dokumentasi|hasil-pasang}-[kata]-{terbaik|murah|bergaransi|profesional}-[kota]-[angka]\n{contoh|model|desain}-[kata]-{terbaru|populer}-di-[wilayah]-[kota]-[angka]`,
+        commercial_intent: `{promo|diskon|paket|biaya|tarif}-[kata]-[wilayah]-[kota]-[angka]\n{supplier|vendor|distributor|bengkel}-[kata]-terdekat-[kota]-[angka]`,
+        catalog_serial: `[kata]-seri-[angka:4]-[kota]\nkatalog-[kata]-[tanggal]-[angka:3]`,
+        anti_dup_hash: `[kata]-[kota]-[acak:6]-[angka]\n{foto|gambar}-[kata]-[wilayah]-[acak:4]-[angka]`
+      };
+
+      document.getElementById('selectRenamerTechnique')?.addEventListener('change', (e) => {
+        const patEl = document.getElementById('inputRenamerPattern');
+        const tpl = RENAMER_TECHNIQUES[e.target.value];
+        if (patEl && tpl) patEl.value = tpl;
+      });
+
       document.getElementById('btnRenamerPreview')?.addEventListener('click', () => {
         const names = generateRenamerNamesList();
         if (renamerOutputText) renamerOutputText.value = names.join('\n');
@@ -2952,22 +3043,54 @@ harga-kanopi-murah</textarea>
         setTimeout(() => (btn.innerHTML = orig), 1400);
       });
 
+      document.getElementById('btnRenamerGenPrompt')?.addEventListener('click', () => {
+        const seed = (document.getElementById('inputRenamerSeedKeyword')?.value || 'jasa pasang kanopi minimalis').trim();
+        const promptOutEl = document.getElementById('textareaRenamerPromptOut');
+        const promptText = `Saya ingin membuat variasi nama file gambar SEO Google Images untuk 1 kata kunci utama: "${seed}".\n\nBerikan output dalam 2 bagian tanpa penomoran/penjelasan tambahan:\nBAGIAN 1 (10 variasi kata kunci slug huruf-kecil pakai tanda hubung):\ncontoh: jasa-pasang-kanopi-minimalis\n\nBAGIAN 2 (8 pola Nested Spintax menggunakan token wajib [kata], [kota], [wilayah], [angka], [provinsi]):\ncontoh: {foto|gambar|jasa|harga}-[kata]-{murah|terbaik}-di-[wilayah]-[kota]-[angka]`;
+        if (promptOutEl) promptOutEl.value = promptText;
+      });
+
       document.getElementById('btnRenamerCopyPrompt')?.addEventListener('click', () => {
-        const katas = (textareaRenamerKata?.value || 'jasa-pasang-kanopi').split(/\r?\n/).filter(Boolean).slice(0, 3).join(', ');
-        const promptText = `Buatkan 10 baris pola nama file gambar SEO Google Images dengan format Nested Spintax.\nTopik/Keyword: ${katas}\nWajib gunakan token persis seperti ini di dalam pola:\n- [kata]\n- [kota]\n- [wilayah]\n- [angka]\n- [provinsi]\ndan variasi spintax {kata1|kata2|kata3}.\nContoh output:\n{foto|gambar|dokumentasi}-[kata]-{murah|terbaik}-di-[wilayah]-[kota]-[angka]\nBerikan langsung 10 baris polanya saja tanpa penomoran.`;
-        window.LocalSpinClient.clientCopyText(promptText);
-        alert('✓ Prompt Chatbot Spintax berhasil disalin! Tempel di ChatGPT / Gemini / DeepSeek, lalu salin hasilnya ke kotak Chatbot di bawah.');
+        const promptOutEl = document.getElementById('textareaRenamerPromptOut');
+        if (promptOutEl && !promptOutEl.value.trim()) {
+          document.getElementById('btnRenamerGenPrompt')?.click();
+        }
+        const txt = promptOutEl ? promptOutEl.value.trim() : '';
+        if (!txt) return;
+        window.LocalSpinClient.clientCopyText(txt);
+        const btn = document.getElementById('btnRenamerCopyPrompt');
+        const orig = btn.innerHTML;
+        btn.textContent = '✓ Tersalin';
+        setTimeout(() => (btn.innerHTML = orig), 1400);
       });
 
       document.getElementById('btnRenamerMergeChatbot')?.addEventListener('click', () => {
         const cbEl = document.getElementById('textareaRenamerChatbot');
         const patEl = document.getElementById('inputRenamerPattern');
-        const extra = (cbEl?.value || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-        if (!extra.length) return alert('Tempel dulu hasil spintax dari chatbot.');
-        const cur = (patEl?.value || '').trim();
-        if (patEl) patEl.value = (cur ? cur + '\n' : '') + extra.join('\n');
+        const lines = (cbEl?.value || '')
+          .split(/\r?\n/)
+          .map((l) => l.replace(/^[\d.\-*•\s]+/, '').trim())
+          .filter((l) => l && !/^BAGIAN\s*[12]/i.test(l));
+
+        if (!lines.length) return alert('Tempel dulu hasil dari ChatGPT di kotak sebelah kanan.');
+
+        const patternLines = [];
+        const keywordLines = [];
+        lines.forEach((l) => {
+          if (l.includes('{') || l.includes('[')) patternLines.push(l);
+          else keywordLines.push(l.replace(/\s+/g, '-').toLowerCase());
+        });
+
+        if (keywordLines.length && textareaRenamerKata) {
+          const curK = textareaRenamerKata.value.trim();
+          textareaRenamerKata.value = (curK ? curK + '\n' : '') + keywordLines.join('\n');
+        }
+        if (patternLines.length && patEl) {
+          const curP = patEl.value.trim();
+          patEl.value = (curP ? curP + '\n' : '') + patternLines.join('\n');
+        }
         if (cbEl) cbEl.value = '';
-        alert(`✓ ${extra.length} baris pola spintax dari Chatbot berhasil digabungkan ke Pola Nama!`);
+        alert(`✓ Berhasil dimasukkan: ${keywordLines.length} kata kunci & ${patternLines.length} pola spintax!`);
       });
 
       document.getElementById('btnRenamerDownloadZip')?.addEventListener('click', async () => {
