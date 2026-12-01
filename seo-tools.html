@@ -1137,7 +1137,8 @@ harga-kanopi-murah</textarea>
                   <select id="selectRenamerCaseMode" class="form-control" style="font-size: 0.8rem;">
                     <option value="lowercase" selected>lowercase semua (jasa-kanopi-depok)</option>
                     <option value="uppercase">UPPERCASE SEMUA (JASA-KANOPI-DEPOK)</option>
-                    <option value="titlecase">Awalan Uppercase / Title Case (Jasa-Kanopi-Depok)</option>
+                    <option value="titlecase">Setiap Awalan Kata Uppercase (Jasa-Kanopi-Depok)</option>
+                    <option value="sentencecase">Hanya Awalan Kalimat Uppercase (Jasa-kanopi-depok)</option>
                     <option value="original">Sesuai Pola Asli</option>
                   </select>
                 </div>
@@ -2837,7 +2838,24 @@ harga-kanopi-murah</textarea>
               .toLowerCase()
               .replace(/(^|[-_\s])([a-z0-9])/g, (m, sep, ch) => sep + ch.toUpperCase());
           }
+          if (caseMode === 'sentencecase') {
+            const lowerStr = str.toLowerCase();
+            return lowerStr.charAt(0).toUpperCase() + lowerStr.slice(1);
+          }
           return str;
+        };
+
+        const spinRenamerRandom = (inputStr) => {
+          let s = String(inputStr || '');
+          let g = 0;
+          const re = /\{([^{}]*)\}/;
+          while (re.test(s) && g++ < 60) {
+            s = s.replace(re, (_, inner) => {
+              const opts = inner.split('|');
+              return (opts[Math.floor(Math.random() * opts.length)] || '').trim();
+            });
+          }
+          return s;
         };
 
         const out = [];
@@ -2867,9 +2885,7 @@ harga-kanopi-murah</textarea>
             return full;
           });
 
-          if (window.LocalSpinClient && window.LocalSpinClient.clientResolveSpintax) {
-            line = window.LocalSpinClient.clientResolveSpintax(line);
-          }
+          line = spinRenamerRandom(line);
           line = sanitizeRenamerBase(line);
           line = applyCaseMode(line);
           if (!line) continue;

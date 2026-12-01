@@ -594,7 +594,9 @@ function clientRenderProjectImagesForArticle({
   };
 }
 
-function clientResolveSpintax(template, seedStr, regionOffset) {
+function clientResolveSpintax(template, seedStr, regionOffset = 0) {
+  const safeSeed = seedStr ? String(seedStr) : `${Date.now()}-${Math.random()}`;
+  const safeOffset = Number(regionOffset) || 0;
   const geoTokens = [];
   let working = String(template || '').replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, k) => {
     const idx = geoTokens.length;
@@ -602,7 +604,7 @@ function clientResolveSpintax(template, seedStr, regionOffset) {
     return `__GEO_${idx}__`;
   });
 
-  const nextInt = simpleHashSeed(seedStr);
+  const nextInt = simpleHashSeed(safeSeed);
   const innerRegex = /\{([^{}]+)\}/g;
   let guard = 0;
   let blockCounter = 0;
@@ -614,8 +616,8 @@ function clientResolveSpintax(template, seedStr, regionOffset) {
       if (opts.length <= 1) return content;
       blockCounter++;
       const baseIndex = nextInt(opts.length);
-      const idx = (baseIndex + regionOffset + blockCounter) % opts.length;
-      return opts[idx].trim();
+      const idx = (baseIndex + safeOffset + blockCounter) % opts.length;
+      return (opts[idx] || '').trim();
     });
   }
 
