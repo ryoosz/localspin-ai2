@@ -876,144 +876,280 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
     <!-- TAB 8: ADVANCED SPINTAX IMAGE & FILE RENAMER (GOOGLE IMAGES SEO) -->
     <!-- ========================================== -->
     <div id="tabRenamer" class="tab-pane" style="display: none;">
-      <section class="card" style="margin-bottom: 1.5rem;">
+      <section class="card" style="margin-bottom: 1.25rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
           <div>
-            <span class="badge badge-pass" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid #3b82f6;">ADVANCED RENAMER &bull; GOOGLE IMAGES SEO</span>
-            <h2 style="font-size: 1.35rem; margin: 0.4rem 0 0.2rem;">Spintax Gambar &amp; File Renamer Massal (Geolokasi + Numbering)</h2>
-            <p style="margin: 0; color: var(--text-secondary); font-size: 0.88rem;">
-              Siapkan materi gambar/file Anda, lalu generate nama file baru secara massal memakai pola <strong>Nested Spintax</strong>, <strong>Geolokasi (38 Provinsi/Kota/Kecamatan)</strong>, dan <strong>Penomoran Otomatis</strong> agar ramah SEO Google Images.
+            <span class="badge badge-pass" style="background: rgba(16, 185, 129, 0.2); color: #39d98a; border: 1px solid #10b981;">SPINRENAMER STUDIO &bull; GAMBAR &larr; &rarr; SPINTAX GEOLOKASI</span>
+            <h2 style="font-size: 1.35rem; margin: 0.4rem 0 0.2rem;">SpinRenamer Studio: Spintax Gambar &amp; Generator Nama SEO (Google Images)</h2>
+            <p style="margin: 0; color: var(--text-secondary); font-size: 0.86rem;">
+              Sinkron 38 Provinsi/Kota/Kecamatan dari Studio Generator. Panel kiri untuk menyiapkan gambar, panel kanan untuk generate kata &amp; pola spintax (termasuk tempel hasil Chatbot), dan kolom hasil lebar penuh di bawah siap copy-paste.
             </p>
           </div>
-          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <span id="badgeRenamerCount" class="badge badge-sim">0 File Siap</span>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+            <span id="badgeRenamerCount" class="badge badge-sim">0 gambar</span>
+            <span id="badgeRenamerNameCount" class="badge badge-sim">0 nama</span>
+            <button type="button" id="btnRenamerSyncStudio" class="btn btn-secondary btn-sm" title="Tarik keyword & wilayah aktif dari Studio Generator">🔄 Sinkron Studio Generator</button>
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-          <!-- Step 1: Siapkan Gambar / File -->
-          <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.1rem;">
-            <h3 style="font-size: 1.02rem; margin: 0 0 0.5rem; color: #38bdf8;">1️⃣ Siapkan Materi Gambar / File</h3>
-            <div id="renamerDropZone" style="border: 2px dashed #3b82f6; border-radius: 8px; padding: 1.25rem; text-align: center; cursor: pointer; background: rgba(59, 130, 246, 0.06); margin-bottom: 0.75rem;">
-              <div style="font-size: 1.6rem; margin-bottom: 0.35rem;">📁 🖼️</div>
-              <div style="font-weight: 700; font-size: 0.9rem; margin-bottom: 0.25rem;">Klik atau Seret &amp; Lepas Gambar / File di Sini</div>
-              <div style="font-size: 0.78rem; color: var(--text-secondary);">Mendukung banyak file sekaligus (.jpg, .png, .webp, .pdf, dll.) — Diproses 100% aman di browser Anda.</div>
-              <input type="file" id="renamerFileInput" multiple accept="image/*,*" style="display: none;" />
+        <style>
+          .renamer-studio-grid {
+            display: grid;
+            grid-template-columns: 330px minmax(0, 1fr);
+            gap: 1rem;
+            align-items: start;
+          }
+          @media (max-width: 980px) {
+            .renamer-studio-grid { grid-template-columns: 1fr; }
+          }
+          .renamer-panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+          }
+          .renamer-panel-hd {
+            padding: 0.65rem 0.9rem;
+            background: rgba(15, 23, 42, 0.55);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+          }
+          .renamer-panel-bd {
+            padding: 0.9rem;
+          }
+          .renamer-file-list {
+            max-height: 390px;
+            overflow-y: auto;
+            margin-top: 0.65rem;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+          }
+          .renamer-file-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px;
+          }
+          .renamer-file-item img {
+            width: 38px;
+            height: 38px;
+            object-fit: cover;
+            border-radius: 6px;
+            flex: 0 0 auto;
+            background: #000;
+          }
+          .renamer-file-item .nm {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+          .renamer-chip {
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #93c5fd;
+            border-radius: 20px;
+            padding: 3px 9px;
+            font-size: 0.74rem;
+            cursor: pointer;
+            font-family: ui-monospace, Consolas, monospace;
+          }
+          .renamer-chip:hover {
+            background: rgba(59, 130, 246, 0.28);
+          }
+          #renamerOutputText {
+            width: 100%;
+            min-height: 340px;
+            resize: vertical;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            line-height: 1.65;
+            font-size: 0.86rem;
+            font-family: ui-monospace, Consolas, monospace;
+            padding: 0.85rem 1rem;
+          }
+        </style>
+
+        <!-- 2 KOLOM: KIRI GAMBAR, KANAN GENERATOR KATA -->
+        <div class="renamer-studio-grid" style="margin-bottom: 1rem;">
+          <!-- ============ KIRI : GAMBAR ============ -->
+          <div class="renamer-panel">
+            <div class="renamer-panel-hd">
+              <span>1 &middot; Materi Gambar</span>
+              <span id="renamerSelInfo" style="font-weight: 600; color: #39d98a; text-transform: none;">0 dipilih</span>
             </div>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: space-between; align-items: center;">
-              <button type="button" id="btnRenamerPickFiles" class="btn btn-primary btn-sm">+ Pilih Banyak File / Gambar</button>
-              <button type="button" id="btnRenamerClear" class="btn btn-secondary btn-sm">🗑️ Kosongkan Daftar</button>
+            <div class="renamer-panel-bd">
+              <div id="renamerDropZone" style="border: 2px dashed #3b82f6; border-radius: 10px; padding: 1.1rem; text-align: center; cursor: pointer; background: rgba(59, 130, 246, 0.06);">
+                <div style="font-size: 1.45rem; margin-bottom: 0.25rem;">📁 🖼️</div>
+                <div style="font-weight: 700; font-size: 0.84rem;">Klik / Tarik Gambar ke Sini</div>
+                <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 2px;">(jpg, png, webp, gif, avif, atau file lain)</div>
+                <input type="file" id="renamerFileInput" multiple accept="image/*,*" style="display: none;" />
+              </div>
+
+              <div style="display: flex; gap: 6px; margin-top: 0.65rem;">
+                <button type="button" id="btnRenamerSelAll" class="btn btn-secondary btn-sm" style="flex: 1; font-size: 0.74rem; padding: 4px 6px;">Pilih semua</button>
+                <button type="button" id="btnRenamerSelNone" class="btn btn-secondary btn-sm" style="flex: 1; font-size: 0.74rem; padding: 4px 6px;">Kosongkan</button>
+                <button type="button" id="btnRenamerClear" class="btn btn-secondary btn-sm" style="flex: 1; font-size: 0.74rem; padding: 4px 6px;">Hapus</button>
+              </div>
+
+              <div id="renamerFileList" class="renamer-file-list"></div>
+
+              <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.85rem 0;" />
+              <div style="font-size: 0.78rem; font-weight: 700;">Mapping nama &rarr; file:</div>
+              <div id="renamerMapInfo" style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px; word-break: break-word;">
+                Belum ada nama yang di-generate.
+              </div>
             </div>
           </div>
 
-          <!-- Step 2: Pola Spintax, Geolokasi & Numbering -->
-          <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.1rem;">
-            <h3 style="font-size: 1.02rem; margin: 0 0 0.6rem; color: #10b981;">2️⃣ Atur Teks Spintax, Geolokasi &amp; Numbering</h3>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 0.65rem;">
-              <div>
-                <label class="form-label" for="inputRenamerKeyword" style="font-size: 0.78rem; font-weight: 700;">Kata Kunci Target (Google Images)</label>
-                <input type="text" id="inputRenamerKeyword" class="form-control" value="jasa pasang kanopi minimalis" placeholder="Contoh: jual kanopi baja ringan" />
-              </div>
-              <div>
-                <label class="form-label" for="selectRenamerPreset" style="font-size: 0.78rem; font-weight: 700;">Preset Pola Cepat</label>
-                <select id="selectRenamerPreset" class="form-control">
-                  <option value="{jual|jasa|harga|pusat|tukang}-{{keyword}}-{{kecamatan}}-{{kota}}-{{no_pad2}}">SEO Produk / Jasa Lokal</option>
-                  <option value="{proyek|dokumentasi|hasil-pasang|portofolio}-{{keyword}}-di-{{kecamatan}}-{{kota}}-{{tahun}}-{{no_pad3}}">Portofolio Proyek Lapangan</option>
-                  <option value="{{keyword}}-{terbaik|murah|bergaransi|berkualitas}-{{kota}}-{{no_pad2}}">Thumbnail Artikel / Blog</option>
-                  <option value="{{nama_asli}}-{{keyword}}-{{kota}}-{{no_pad2}}">Pertahankan Nama Asli + Geo</option>
-                </select>
-              </div>
+          <!-- ============ KANAN : GENERATOR KATA & SPIN ============ -->
+          <div class="renamer-panel">
+            <div class="renamer-panel-hd">
+              <span>2 &middot; Generator Kata &amp; Spin (Sinkron 38 Provinsi)</span>
             </div>
+            <div class="renamer-panel-bd">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+                <div>
+                  <label class="form-label" for="selectRenamerWilayah" style="font-size: 0.78rem; font-weight: 700;">Provinsi (multi-pilih &bull; Ctrl/Shift)</label>
+                  <select id="selectRenamerWilayah" multiple class="form-control" style="height: 145px; font-size: 0.8rem; padding: 4px;"></select>
+                </div>
+                <div>
+                  <label class="form-label" for="selectRenamerKota" style="font-size: 0.78rem; font-weight: 700;">Kota / Kabupaten (multi-pilih)</label>
+                  <select id="selectRenamerKota" multiple class="form-control" style="height: 145px; font-size: 0.8rem; padding: 4px;"></select>
+                </div>
+              </div>
 
-            <div style="margin-bottom: 0.55rem;">
-              <label class="form-label" for="inputRenamerPattern" style="font-size: 0.78rem; font-weight: 700;">Pola Nama File (Spintax + Variabel)</label>
-              <input type="text" id="inputRenamerPattern" class="form-control" value="{jual|jasa|harga|pusat|tukang}-{{keyword}}-{{kecamatan}}-{{kota}}-{{no_pad2}}" style="font-family: monospace; font-size: 0.84rem;" />
-              <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px;" id="renamerVarChips">
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{keyword}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{keyword}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{kecamatan}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{kecamatan}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{kota}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{kota}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{provinsi}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{provinsi}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{no_pad2}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{no_pad2}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{no_pad3}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{no_pad3}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{nama_asli}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{nama_asli}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{tahun}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{tahun}}</button>
-                <button type="button" class="btn btn-secondary btn-sm btn-renamer-var" data-var="{{random_id}}" style="font-size: 0.7rem; padding: 2px 6px;">+ {{random_id}}</button>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+                <div>
+                  <label class="form-label" for="textareaRenamerWilayah" style="font-size: 0.78rem; font-weight: 700;">Wilayah / Kecamatan (1 per baris, otomatis dari Kota)</label>
+                  <textarea id="textareaRenamerWilayah" class="form-control" rows="4" placeholder="Beji&#10;Pancoran Mas&#10;Sukmajaya" style="font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem;"></textarea>
+                </div>
+                <div>
+                  <label class="form-label" for="textareaRenamerKata" style="font-size: 0.78rem; font-weight: 700;">Kata kunci / kategori (1 per baris)</label>
+                  <textarea id="textareaRenamerKata" class="form-control" rows="4" placeholder="jasa-pasang-kanopi&#10;kanopi-minimalis&#10;bengkel-las-terdekat" style="font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem;">jasa-pasang-kanopi
+kanopi-baja-ringan
+harga-kanopi-murah</textarea>
+                </div>
               </div>
-            </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr 90px 100px; gap: 0.5rem; align-items: end;">
-              <div>
-                <label class="form-label" for="selectRenamerWilayah" style="font-size: 0.74rem;">Provinsi / Wilayah</label>
-                <select id="selectRenamerWilayah" class="form-control" style="font-size: 0.8rem;"></select>
+              <label class="form-label" style="font-size: 0.78rem; font-weight: 700;">Rentang Angka</label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0.75rem;">
+                <div>
+                  <input type="number" id="inputRenamerNumMin" class="form-control" value="1" placeholder="Min" title="Angka minimum" />
+                </div>
+                <div>
+                  <input type="number" id="inputRenamerNumMax" class="form-control" value="999" placeholder="Max" title="Angka maksimum" />
+                </div>
+                <div>
+                  <input type="number" id="inputRenamerNumPad" class="form-control" value="3" min="0" max="8" placeholder="Pad (3 = 001)" title="Jumlah digit padding, 0 = tanpa padding" />
+                </div>
               </div>
-              <div>
-                <label class="form-label" for="selectRenamerDaerah" style="font-size: 0.74rem;">Kota / Kabupaten</label>
-                <select id="selectRenamerDaerah" class="form-control" style="font-size: 0.8rem;"></select>
-              </div>
-              <div>
-                <label class="form-label" for="inputRenamerStartNum" style="font-size: 0.74rem;">No. Awal</label>
-                <input type="number" id="inputRenamerStartNum" class="form-control" min="0" value="1" style="font-size: 0.82rem;" />
-              </div>
-              <div>
-                <label class="form-label" for="selectRenamerSeparator" style="font-size: 0.74rem;">Pemisah</label>
-                <select id="selectRenamerSeparator" class="form-control" style="font-size: 0.8rem;">
-                  <option value="-" selected>- (SEO)</option>
-                  <option value="_">_ (Underscore)</option>
-                  <option value="">(Tanpa)</option>
-                </select>
-              </div>
-            </div>
 
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.65rem; font-size: 0.78rem;">
-              <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-                <input type="checkbox" id="chkRenamerIncludeKecamatan" checked /> Sebar ke Semua Kecamatan
-              </label>
-              <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-                <input type="checkbox" id="chkRenamerLowercase" checked /> Huruf Kecil Semua (lowercase)
-              </label>
-              <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
-                <input type="checkbox" id="chkRenamerDedupe" checked /> Anti Nama Kembar (-2, -3)
-              </label>
+              <label class="form-label" for="inputRenamerPattern" style="font-size: 0.78rem; font-weight: 700;">Pola nama (boleh banyak baris &mdash; satu baris satu pola)</label>
+              <textarea id="inputRenamerPattern" class="form-control" rows="3" style="font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem;">[kata]-[kota]-[wilayah]-[angka]
+{foto|gambar|jasa|harga} [kata] {di|area|kawasan} [kota] [wilayah] [angka]</textarea>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.5rem; margin-bottom: 0.75rem;" id="renamerVarChips">
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[provinsi]">[provinsi]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[kota]">[kota]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[wilayah]">[wilayah]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[kata]">[kata]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[angka]">[angka]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[angka:4]">[angka:4]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[tanggal]">[tanggal]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="[acak:6]">[acak:6]</button>
+                <button type="button" class="renamer-chip btn-renamer-var" data-var="{foto|gambar|jasa}">{foto|gambar|jasa}</button>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 150px 1fr; gap: 0.75rem; align-items: end; margin-bottom: 0.75rem;">
+                <div>
+                  <label class="form-label" for="inputRenamerCount" style="font-size: 0.78rem; font-weight: 700;">Jumlah output</label>
+                  <input type="number" id="inputRenamerCount" class="form-control" value="30" min="1" max="5000" />
+                </div>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap; padding-bottom: 6px; font-size: 0.8rem;">
+                  <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="checkbox" id="chkRenamerUniq" checked /> Unik (anti kembar)
+                  </label>
+                  <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+                    <input type="checkbox" id="chkRenamerLowercase" checked /> Lowercase (SEO)
+                  </label>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+                <button type="button" id="btnRenamerPreview" class="btn btn-primary" style="flex: 2; background: #10b981; border-color: #10b981; font-weight: 700;">⚡ Generate Nama</button>
+                <button type="button" id="btnRenamerCopyNames" class="btn btn-secondary" style="flex: 1;">📋 Salin</button>
+                <button type="button" id="btnRenamerClearOut" class="btn btn-secondary" style="flex: 1;">✕ Bersihkan</button>
+              </div>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+                <button type="button" id="btnRenamerDownloadZip" class="btn btn-primary" style="flex: 1; font-weight: 700;">⬇ Unduh ZIP (nama baru)</button>
+                <button type="button" id="btnRenamerDirectDisk" class="btn btn-secondary" style="flex: 1; border-color: #3b82f6; color: #60a5fa;">✎ Rename langsung (Chrome)</button>
+                <button type="button" id="btnRenamerExportCsv" class="btn btn-secondary btn-sm">💾 CSV + Alt Text</button>
+              </div>
+
+              <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 0.75rem 0;" />
+
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                <label class="form-label" for="textareaRenamerChatbot" style="font-size: 0.78rem; font-weight: 700; margin: 0;">🤖 Tempel hasil Chatbot (spintax) &rarr; gabung ke Pola</label>
+                <button type="button" id="btnRenamerCopyPrompt" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 2px 8px;">📋 Salin Prompt Chatbot</button>
+              </div>
+              <textarea id="textareaRenamerChatbot" class="form-control" rows="3" placeholder="{jasa pasang kanopi|bengkel las} {murah|terbaik} [kota] [wilayah] [angka]&#10;{harga|paket} [kata] {di|area} [kota]" style="font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem;"></textarea>
+              <button type="button" id="btnRenamerMergeChatbot" class="btn btn-secondary btn-sm" style="margin-top: 0.45rem;">↳ Gabungkan ke Pola</button>
             </div>
           </div>
         </div>
 
-        <!-- Step 3: Action Bar & Preview Table -->
-        <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
-          <button type="button" id="btnRenamerPreview" class="btn btn-primary" style="background: #10b981; border-color: #10b981; font-weight: 700;">
-            🎲 Generate / Spin Ulang Nama File
-          </button>
-          <button type="button" id="btnRenamerDownloadZip" class="btn btn-primary" style="font-weight: 700;">
-            📦 Unduh Semua File Hasil Rename (.ZIP)
-          </button>
-          <button type="button" id="btnRenamerExportCsv" class="btn btn-secondary btn-sm">
-            💾 Ekspor Mapping + Alt Text SEO (.CSV)
-          </button>
-          <button type="button" id="btnRenamerCopyNames" class="btn btn-secondary btn-sm" style="margin-left: auto;">
-            📋 Salin Semua Nama Baru
-          </button>
+        <!-- ============ BAWAH : OUTPUT LEBAR PENUH (TIDAK TERPOTONG) ============ -->
+        <div class="renamer-panel" style="margin-bottom: 1rem;">
+          <div class="renamer-panel-hd">
+            <span>3 &middot; Hasil Nama (Siap Copy-Paste / Tempel ke Engine)</span>
+            <span style="text-transform: none; color: var(--text-secondary);"><b id="renamerOutCount" style="color: #39d98a;">0</b> baris</span>
+          </div>
+          <div class="renamer-panel-bd">
+            <textarea id="renamerOutputText" class="form-control" spellcheck="false" placeholder="Nama hasil generate akan muncul di sini secara lengkap tanpa terpotong…"></textarea>
+            <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 0.45rem;">
+              Kolom ini lebar penuh &amp; <b>word-wrap aktif</b> &mdash; tulisan panjang tidak akan terpotong dan bisa langsung di-edit atau di-copy paste. Satu baris = satu nama file (ekstensi asli dipertahankan otomatis saat Unduh ZIP / Rename).
+            </div>
+          </div>
         </div>
 
-        <div style="overflow-x: auto; max-height: 480px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
-          <table class="backlink-table">
-            <thead>
-              <tr>
-                <th style="width: 44px;">#</th>
-                <th style="width: 68px;">Preview</th>
-                <th>Nama File Asli</th>
-                <th>Nama File Baru (Editable &bull; Siap Google Images)</th>
-                <th>Rekomendasi Alt Text SEO</th>
-              </tr>
-            </thead>
-            <tbody id="renamerTableTbody">
-              <tr>
-                <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
-                  Pilih atau seret banyak gambar/file pada kotak di atas untuk melihat pratinjau penamaan Spintax + Geolokasi.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <details style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 0.65rem 0.9rem;">
+          <summary style="cursor: pointer; font-weight: 700; font-size: 0.84rem; color: #60a5fa;">
+            👁️ Lihat Tabel Preview Gambar &amp; Rekomendasi Alt Text Google Images (Opsional)
+          </summary>
+          <div style="overflow-x: auto; max-height: 400px; overflow-y: auto; margin-top: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px;">
+            <table class="backlink-table">
+              <thead>
+                <tr>
+                  <th style="width: 44px;">#</th>
+                  <th style="width: 64px;">Preview</th>
+                  <th>Nama File Asli</th>
+                  <th>Nama File Baru (Google Images)</th>
+                  <th>Rekomendasi Alt Text SEO</th>
+                </tr>
+              </thead>
+              <tbody id="renamerTableTbody">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-secondary);">
+                    Klik "⚡ Generate Nama" untuk melihat pratinjau pemetaan gambar &amp; Alt Text SEO.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
     </div>
   </main>
@@ -2386,19 +2522,27 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
       }
 
       // ==========================================
-      // TAB 8: ADVANCED SPINTAX IMAGE & FILE RENAMER
+      // TAB 8: SPINRENAMER STUDIO (GAMBAR + SPINTAX GEOLOKASI)
       // ==========================================
-      let renamerPreparedFiles = []; // [{ file, previewUrl }]
-      let renamerCurrentBatch = [];  // [{ index, originalName, newName, ext, geoLabel, seoAltText, seoTitle }]
+      let renamerPreparedFiles = []; // [{ id, file, name, previewUrl, checked }]
+      let renamerCurrentBatch = [];  // [{ index, originalName, newName, baseName, ext, geoLabel, seoAltText, seoTitle }]
 
       const renamerFileInput = document.getElementById('renamerFileInput');
       const renamerDropZone = document.getElementById('renamerDropZone');
+      const renamerFileListEl = document.getElementById('renamerFileList');
       const selectRenamerWilayah = document.getElementById('selectRenamerWilayah');
-      const selectRenamerDaerah = document.getElementById('selectRenamerDaerah');
+      const selectRenamerKota = document.getElementById('selectRenamerKota');
+      const textareaRenamerWilayah = document.getElementById('textareaRenamerWilayah');
+      const textareaRenamerKata = document.getElementById('textareaRenamerKata');
+      const renamerOutputText = document.getElementById('renamerOutputText');
+
+      function getAllRegions() {
+        return (window.LocalSpinClient && window.LocalSpinClient.LOCALSPIN_REGIONS) || [];
+      }
 
       function populateRenamerRegions() {
-        if (!selectRenamerWilayah || !window.LocalSpinClient) return;
-        const regions = window.LocalSpinClient.LOCALSPIN_REGIONS || [];
+        if (!selectRenamerWilayah) return;
+        const regions = getAllRegions();
         selectRenamerWilayah.innerHTML = '';
         regions.forEach((w, idx) => {
           const opt = document.createElement('option');
@@ -2407,137 +2551,323 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
           if (idx === 0) opt.selected = true;
           selectRenamerWilayah.appendChild(opt);
         });
-        populateRenamerDaerah();
+        populateRenamerKota(true);
       }
 
-      function populateRenamerDaerah() {
-        if (!selectRenamerWilayah || !selectRenamerDaerah || !window.LocalSpinClient) return;
-        const regions = window.LocalSpinClient.LOCALSPIN_REGIONS || [];
-        const w = regions.find((x) => x.id === selectRenamerWilayah.value) || regions[0];
-        selectRenamerDaerah.innerHTML = '<option value="__ALL__">-- Semua Kab/Kota di Provinsi --</option>';
-        if (w && Array.isArray(w.daerahList)) {
-          w.daerahList.forEach((d) => {
+      function populateRenamerKota(selectFirstDefault = false) {
+        if (!selectRenamerWilayah || !selectRenamerKota) return;
+        const regions = getAllRegions();
+        const selectedProvIds = Array.from(selectRenamerWilayah.selectedOptions).map((o) => o.value);
+        const prevKotaIds = new Set(Array.from(selectRenamerKota.selectedOptions).map((o) => o.value));
+
+        const activeProvs = selectedProvIds.length
+          ? regions.filter((w) => selectedProvIds.includes(w.id))
+          : [];
+
+        selectRenamerKota.innerHTML = '';
+        let firstOpt = null;
+        activeProvs.forEach((w) => {
+          (w.daerahList || []).forEach((d) => {
             const opt = document.createElement('option');
             opt.value = d.id;
-            opt.textContent = d.labelLengkap;
-            selectRenamerDaerah.appendChild(opt);
+            opt.dataset.prov = w.wilayah;
+            opt.textContent = d.labelLengkap || d.nama;
+            if (prevKotaIds.has(d.id)) opt.selected = true;
+            if (!firstOpt) firstOpt = opt;
+            selectRenamerKota.appendChild(opt);
           });
+        });
+        if (selectFirstDefault && firstOpt && selectRenamerKota.selectedOptions.length === 0) {
+          firstOpt.selected = true;
         }
+        populateRenamerKecamatanFromKota();
       }
 
-      function buildRenamerGeoPool() {
-        if (!window.LocalSpinClient) return [{ wilayah: 'Indonesia', kota: 'Jakarta', kecamatan: '' }];
-        const regions = window.LocalSpinClient.LOCALSPIN_REGIONS || [];
-        const w = regions.find((x) => x.id === selectRenamerWilayah?.value) || regions[0];
-        if (!w) return [{ wilayah: 'Indonesia', kota: 'Jakarta', kecamatan: '' }];
+      function populateRenamerKecamatanFromKota() {
+        if (!selectRenamerKota || !textareaRenamerWilayah) return;
+        const regions = getAllRegions();
+        const selectedKotaIds = Array.from(selectRenamerKota.selectedOptions).map((o) => o.value);
+        const kecNames = [];
+        const seen = new Set();
 
-        const includeKec = Boolean(document.getElementById('chkRenamerIncludeKecamatan')?.checked);
-        const daerahId = selectRenamerDaerah ? selectRenamerDaerah.value : '__ALL__';
-        const targetDaerahs = daerahId === '__ALL__'
-          ? (w.daerahList || [])
-          : (w.daerahList || []).filter((d) => d.id === daerahId);
-
-        const pool = [];
-        targetDaerahs.forEach((d) => {
-          if (includeKec && Array.isArray(d.kecamatan) && d.kecamatan.length > 0) {
-            d.kecamatan.forEach((kc) => {
-              pool.push({
-                wilayah: w.wilayah,
-                kota: d.labelLengkap || d.nama,
-                kecamatan: kc.nama
+        regions.forEach((w) => {
+          (w.daerahList || []).forEach((d) => {
+            if (selectedKotaIds.includes(d.id)) {
+              (d.kecamatan || []).forEach((kc) => {
+                if (kc.nama && !seen.has(kc.nama)) {
+                  seen.add(kc.nama);
+                  kecNames.push(kc.nama);
+                }
               });
-            });
-          } else {
-            pool.push({
-              wilayah: w.wilayah,
-              kota: d.labelLengkap || d.nama,
-              kecamatan: ''
-            });
-          }
-        });
-        return pool.length ? pool : [{ wilayah: w.wilayah, kota: w.wilayah, kecamatan: '' }];
-      }
-
-      function renderRenamerPreviewTable() {
-        const tbody = document.getElementById('renamerTableTbody');
-        const badge = document.getElementById('badgeRenamerCount');
-        if (badge) {
-          badge.textContent = `${renamerPreparedFiles.length} File Siap`;
-          badge.className = renamerPreparedFiles.length > 0 ? 'badge badge-pass' : 'badge badge-sim';
-        }
-        if (!tbody) return;
-
-        if (!renamerPreparedFiles.length) {
-          renamerCurrentBatch = [];
-          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-secondary);">Pilih atau seret banyak gambar/file pada kotak di atas untuk melihat pratinjau penamaan Spintax + Geolokasi.</td></tr>`;
-          return;
-        }
-
-        const pattern = document.getElementById('inputRenamerPattern')?.value || '{{keyword}}-{{no_pad2}}';
-        const keyword = document.getElementById('inputRenamerKeyword')?.value || 'produk';
-        const startNumber = Number(document.getElementById('inputRenamerStartNum')?.value) || 1;
-        const separator = document.getElementById('selectRenamerSeparator')?.value ?? '-';
-        const lowercase = Boolean(document.getElementById('chkRenamerLowercase')?.checked);
-        const deduplicate = Boolean(document.getElementById('chkRenamerDedupe')?.checked);
-        const geoPool = buildRenamerGeoPool();
-
-        renamerCurrentBatch = window.LocalSpinClient.clientGenerateRenamedFileBatch({
-          files: renamerPreparedFiles.map((f) => ({ name: f.file.name })),
-          pattern,
-          keyword,
-          geoPool,
-          startNumber,
-          separator,
-          lowercase,
-          deduplicate
-        });
-
-        tbody.innerHTML = renamerCurrentBatch
-          .map((item, idx) => {
-            const prep = renamerPreparedFiles[idx];
-            const isImg = prep && prep.file && prep.file.type && prep.file.type.startsWith('image/');
-            const thumbHtml = isImg && prep.previewUrl
-              ? `<img src="${prep.previewUrl}" alt="${item.seoAltText.replace(/"/g, '&quot;')}" style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color);" />`
-              : `<span class="badge badge-sim" style="font-size: 0.72rem;">${(item.ext || 'FILE').toUpperCase()}</span>`;
-
-            return `
-              <tr>
-                <td><strong>#${item.index}</strong></td>
-                <td>${thumbHtml}</td>
-                <td style="font-size: 0.8rem; color: var(--text-secondary); word-break: break-all;">${item.originalName}</td>
-                <td>
-                  <input
-                    type="text"
-                    class="form-control renamer-custom-name"
-                    data-idx="${idx}"
-                    value="${item.newName.replace(/"/g, '&quot;')}"
-                    style="font-family: monospace; font-size: 0.8rem; color: #10b981; font-weight: 700;"
-                  />
-                  <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 2px;">📍 ${item.geoLabel || 'Indonesia'}</div>
-                </td>
-                <td style="font-size: 0.78rem; color: var(--text-primary);">${item.seoAltText}</td>
-              </tr>
-            `;
-          })
-          .join('');
-
-        tbody.querySelectorAll('.renamer-custom-name').forEach((inp) => {
-          inp.addEventListener('change', (ev) => {
-            const i = Number(ev.target.dataset.idx);
-            if (renamerCurrentBatch[i]) {
-              renamerCurrentBatch[i].newName = ev.target.value.trim() || renamerCurrentBatch[i].newName;
             }
           });
         });
+
+        if (kecNames.length > 0) {
+          textareaRenamerWilayah.value = kecNames.join('\n');
+        }
+      }
+
+      function syncFromStudioGenerator(silent = false) {
+        try {
+          const raw = localStorage.getItem('localspin_projects_v12');
+          if (!raw) {
+            if (!silent) alert('Belum ada project tersimpan di Studio Generator. Buka Studio Generator terlebih dahulu atau pilih Provinsi/Kota secara manual.');
+            return;
+          }
+          const map = JSON.parse(raw);
+          const keys = Object.keys(map || {});
+          if (!keys.length) return;
+          const proj = map[keys[0]];
+          if (proj && proj.topic && textareaRenamerKata) {
+            const baseTopic = String(proj.topic).trim();
+            const slugTopic = baseTopic.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            const existing = textareaRenamerKata.value.split('\n').map((s) => s.trim()).filter(Boolean);
+            if (slugTopic && !existing.includes(slugTopic)) {
+              textareaRenamerKata.value = [slugTopic, ...existing].join('\n');
+            }
+          }
+          if (!silent) {
+            alert('✓ Keyword & daftar 38 Provinsi/Kota/Kecamatan berhasil disinkronkan dengan Studio Generator!');
+          }
+        } catch (_) {}
+      }
+
+      function getRenamerExt(name) {
+        const parts = String(name || '').split('.');
+        return parts.length > 1 ? parts.pop().toLowerCase() : 'jpg';
+      }
+
+      function getSelectedRenamerFiles() {
+        return renamerPreparedFiles.filter((f) => f.checked);
+      }
+
+      function getOutputBaseNames() {
+        if (!renamerOutputText) return [];
+        return renamerOutputText.value
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+
+      function updateRenamerCountsAndMap() {
+        const selFiles = getSelectedRenamerFiles();
+        const names = getOutputBaseNames();
+
+        const selInfo = document.getElementById('renamerSelInfo');
+        const fileBadge = document.getElementById('badgeRenamerCount');
+        const nameBadge = document.getElementById('badgeRenamerNameCount');
+        const outCount = document.getElementById('renamerOutCount');
+        const mapInfo = document.getElementById('renamerMapInfo');
+
+        if (selInfo) selInfo.textContent = `${selFiles.length} dipilih`;
+        if (fileBadge) {
+          fileBadge.textContent = `${renamerPreparedFiles.length} gambar`;
+          fileBadge.className = renamerPreparedFiles.length > 0 ? 'badge badge-pass' : 'badge badge-sim';
+        }
+        if (nameBadge) {
+          nameBadge.textContent = `${names.length} nama`;
+          nameBadge.className = names.length > 0 ? 'badge badge-pass' : 'badge badge-sim';
+        }
+        if (outCount) outCount.textContent = String(names.length);
+
+        if (mapInfo) {
+          if (!names.length) {
+            mapInfo.textContent = 'Belum ada nama yang di-generate.';
+          } else if (!selFiles.length) {
+            mapInfo.textContent = `${names.length} nama siap. Belum ada gambar dipilih.`;
+          } else {
+            const firstExt = getRenamerExt(selFiles[0].name);
+            mapInfo.innerHTML = `${selFiles.length} gambar &larr; ${names.length} nama<br>` +
+              `<span style="color:#60a5fa;">${selFiles[0].name}</span> &rarr; ` +
+              `<span style="color:#39d98a; font-weight:700;">${names[0]}.${firstExt}</span>`;
+          }
+        }
+      }
+
+      function renderRenamerFileList() {
+        if (!renamerFileListEl) return;
+        renamerFileListEl.innerHTML = '';
+        renamerPreparedFiles.forEach((f) => {
+          const row = document.createElement('div');
+          row.className = 'renamer-file-item';
+          const thumb = f.previewUrl
+            ? `<img src="${f.previewUrl}" alt="" />`
+            : `<span class="badge badge-sim" style="font-size:0.68rem;">${getRenamerExt(f.name).toUpperCase()}</span>`;
+          row.innerHTML = `
+            <input type="checkbox" ${f.checked ? 'checked' : ''} data-id="${f.id}" />
+            ${thumb}
+            <div class="nm" title="${f.name.replace(/"/g, '&quot;')}">${f.name}</div>
+          `;
+          row.querySelector('input').addEventListener('change', (ev) => {
+            f.checked = ev.target.checked;
+            updateRenamerCountsAndMap();
+          });
+          renamerFileListEl.appendChild(row);
+        });
+        updateRenamerCountsAndMap();
       }
 
       function addFilesToRenamer(fileList) {
-        const incoming = Array.from(fileList || []);
-        incoming.forEach((file) => {
+        Array.from(fileList || []).forEach((file) => {
           const previewUrl = file.type && file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
-          renamerPreparedFiles.push({ file, previewUrl });
+          renamerPreparedFiles.push({
+            id: 'rf_' + Math.random().toString(36).slice(2, 9),
+            file,
+            name: file.name,
+            previewUrl,
+            checked: true
+          });
         });
-        renderRenamerPreviewTable();
+        renderRenamerFileList();
+        renderRenamerPreviewTableFromOutput();
+      }
+
+      function randIntRenamer(min, max) {
+        let a = Number(min) || 0;
+        let b = Number(max) || 0;
+        if (b < a) [a, b] = [b, a];
+        return Math.floor(Math.random() * (b - a + 1)) + a;
+      }
+
+      function padNumRenamer(n, len) {
+        return len > 0 ? String(n).padStart(len, '0') : String(n);
+      }
+
+      function sanitizeRenamerBase(s) {
+        return String(s || '')
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[\\/:*?"<>|]+/g, '-')
+          .replace(/[{}[\]]/g, '')
+          .replace(/\s+/g, '-')
+          .replace(/-{2,}/g, '-')
+          .replace(/^[-_.]+|[-_.]+$/g, '')
+          .slice(0, 140);
+      }
+
+      function generateRenamerNamesList() {
+        const patterns = (document.getElementById('inputRenamerPattern')?.value || '')
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (!patterns.length) {
+          alert('Isi Pola nama terlebih dahulu.');
+          return [];
+        }
+
+        const provs = Array.from(selectRenamerWilayah?.selectedOptions || []).map((o) => o.textContent.trim()).filter(Boolean);
+        const kotas = Array.from(selectRenamerKota?.selectedOptions || []).map((o) => o.textContent.trim()).filter(Boolean);
+        const wilayahs = (textareaRenamerWilayah?.value || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        const katas = (textareaRenamerKata?.value || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+        const ctx = {
+          provinsi: provs.length ? provs : ['Indonesia'],
+          kota: kotas.length ? kotas : (provs.length ? provs : ['Indonesia']),
+          wilayah: wilayahs.length ? wilayahs : [''],
+          kata: katas.length ? katas : ['produk'],
+          numMin: Number(document.getElementById('inputRenamerNumMin')?.value) || 1,
+          numMax: Number(document.getElementById('inputRenamerNumMax')?.value) || 999,
+          numPad: Number(document.getElementById('inputRenamerNumPad')?.value) || 0
+        };
+
+        const count = Math.max(1, Math.min(5000, Number(document.getElementById('inputRenamerCount')?.value) || 30));
+        const uniq = Boolean(document.getElementById('chkRenamerUniq')?.checked);
+        const lower = Boolean(document.getElementById('chkRenamerLowercase')?.checked);
+        const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const pickArr = (arr) => (arr && arr.length ? arr[Math.floor(Math.random() * arr.length)] : '');
+
+        const out = [];
+        const seen = new Set();
+        let guard = count * 80;
+
+        while (out.length < count && guard-- > 0) {
+          let line = pickArr(patterns);
+          // Expand [token] and {{token}}
+          line = line.replace(/\[([a-zA-Z0-9_]+)(?::(\d+))?\]|\{\{([a-zA-Z0-9_]+)\}\}/g, (full, k1, arg, k2) => {
+            const k = (k1 || k2 || '').toLowerCase();
+            if (k === 'provinsi') return pickArr(ctx.provinsi);
+            if (k === 'kota' || k === 'kota_kabupaten') return pickArr(ctx.kota);
+            if (k === 'wilayah' || k === 'kecamatan') return pickArr(ctx.wilayah);
+            if (k === 'kata' || k === 'keyword' || k === 'topik') return pickArr(ctx.kata);
+            if (k === 'angka' || k === 'no') return padNumRenamer(randIntRenamer(ctx.numMin, ctx.numMax), arg ? Number(arg) : ctx.numPad);
+            if (k === 'no_pad2') return padNumRenamer(randIntRenamer(ctx.numMin, ctx.numMax), 2);
+            if (k === 'no_pad3') return padNumRenamer(randIntRenamer(ctx.numMin, ctx.numMax), 3);
+            if (k === 'tanggal') return dateStamp;
+            if (k === 'acak' || k === 'random_id') {
+              const len = arg ? Number(arg) : 6;
+              let s = '';
+              const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+              for (let j = 0; j < len; j++) s += chars[Math.floor(Math.random() * chars.length)];
+              return s;
+            }
+            return full;
+          });
+
+          if (window.LocalSpinClient && window.LocalSpinClient.clientResolveSpintax) {
+            line = window.LocalSpinClient.clientResolveSpintax(line);
+          }
+          line = sanitizeRenamerBase(line);
+          if (lower) line = line.toLowerCase();
+          if (!line) continue;
+          const key = line.toLowerCase();
+          if (uniq && seen.has(key)) continue;
+          seen.add(key);
+          out.push(line);
+        }
+        return out;
+      }
+
+      function renderRenamerPreviewTableFromOutput() {
+        const tbody = document.getElementById('renamerTableTbody');
+        const selFiles = getSelectedRenamerFiles();
+        const names = getOutputBaseNames();
+        renamerCurrentBatch = [];
+
+        if (selFiles.length && names.length) {
+          const used = new Set();
+          selFiles.forEach((f, idx) => {
+            const e = '.' + getRenamerExt(f.name);
+            const base = names[idx % names.length];
+            let newName = base + e;
+            let c = 2;
+            while (used.has(newName.toLowerCase())) {
+              newName = `${base}-${c++}${e}`;
+            }
+            used.add(newName.toLowerCase());
+            const altText = base.replace(/[-_]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase()).trim();
+            renamerCurrentBatch.push({
+              index: idx + 1,
+              originalName: f.name,
+              newName,
+              baseName: base,
+              ext: e,
+              previewUrl: f.previewUrl,
+              seoAltText: altText
+            });
+          });
+        }
+
+        if (!tbody) return;
+        if (!renamerCurrentBatch.length) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: var(--text-secondary);">Pilih gambar di panel kiri &amp; klik "⚡ Generate Nama" untuk melihat tabel pemetaan.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = renamerCurrentBatch.map((it) => {
+          const thumbHtml = it.previewUrl
+            ? `<img src="${it.previewUrl}" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px;" />`
+            : `<span class="badge badge-sim" style="font-size: 0.7rem;">${it.ext.toUpperCase()}</span>`;
+          return `
+            <tr>
+              <td><strong>#${it.index}</strong></td>
+              <td>${thumbHtml}</td>
+              <td style="font-size: 0.78rem; color: var(--text-secondary); word-break: break-all;">${it.originalName}</td>
+              <td style="font-family: monospace; font-size: 0.8rem; color: #39d98a; font-weight: 700; word-break: break-all;">${it.newName}</td>
+              <td style="font-size: 0.78rem;">${it.seoAltText}</td>
+            </tr>
+          `;
+        }).join('');
       }
 
       document.getElementById('btnRenamerPickFiles')?.addEventListener('click', () => renamerFileInput?.click());
@@ -2559,18 +2889,23 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
         e.target.value = '';
       });
 
+      document.getElementById('btnRenamerSelAll')?.addEventListener('click', () => {
+        renamerPreparedFiles.forEach((f) => { f.checked = true; });
+        renderRenamerFileList();
+        renderRenamerPreviewTableFromOutput();
+      });
+      document.getElementById('btnRenamerSelNone')?.addEventListener('click', () => {
+        renamerPreparedFiles.forEach((f) => { f.checked = false; });
+        renderRenamerFileList();
+        renderRenamerPreviewTableFromOutput();
+      });
       document.getElementById('btnRenamerClear')?.addEventListener('click', () => {
         renamerPreparedFiles.forEach((p) => {
           if (p.previewUrl) URL.revokeObjectURL(p.previewUrl);
         });
         renamerPreparedFiles = [];
-        renderRenamerPreviewTable();
-      });
-
-      document.getElementById('selectRenamerPreset')?.addEventListener('change', (e) => {
-        const pat = document.getElementById('inputRenamerPattern');
-        if (pat) pat.value = e.target.value;
-        renderRenamerPreviewTable();
+        renderRenamerFileList();
+        renderRenamerPreviewTableFromOutput();
       });
 
       document.querySelectorAll('.btn-renamer-var').forEach((btn) => {
@@ -2581,86 +2916,166 @@ https://wevo.biz.id/halaman-tidak-ada</textarea>
           const pos = pat.selectionStart ?? pat.value.length;
           pat.value = pat.value.slice(0, pos) + v + pat.value.slice(pos);
           pat.focus();
-          renderRenamerPreviewTable();
+          pat.selectionStart = pat.selectionEnd = pos + v.length;
         });
       });
 
-      selectRenamerWilayah?.addEventListener('change', () => {
-        populateRenamerDaerah();
-        renderRenamerPreviewTable();
+      selectRenamerWilayah?.addEventListener('change', () => populateRenamerKota(false));
+      selectRenamerKota?.addEventListener('change', populateRenamerKecamatanFromKota);
+      document.getElementById('btnRenamerSyncStudio')?.addEventListener('click', () => syncFromStudioGenerator(false));
+
+      document.getElementById('btnRenamerPreview')?.addEventListener('click', () => {
+        const names = generateRenamerNamesList();
+        if (renamerOutputText) renamerOutputText.value = names.join('\n');
+        updateRenamerCountsAndMap();
+        renderRenamerPreviewTableFromOutput();
       });
-      selectRenamerDaerah?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('inputRenamerKeyword')?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('inputRenamerPattern')?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('inputRenamerStartNum')?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('selectRenamerSeparator')?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('chkRenamerIncludeKecamatan')?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('chkRenamerLowercase')?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('chkRenamerDedupe')?.addEventListener('change', renderRenamerPreviewTable);
-      document.getElementById('btnRenamerPreview')?.addEventListener('click', renderRenamerPreviewTable);
+
+      renamerOutputText?.addEventListener('input', () => {
+        updateRenamerCountsAndMap();
+        renderRenamerPreviewTableFromOutput();
+      });
+
+      document.getElementById('btnRenamerClearOut')?.addEventListener('click', () => {
+        if (renamerOutputText) renamerOutputText.value = '';
+        updateRenamerCountsAndMap();
+        renderRenamerPreviewTableFromOutput();
+      });
+
+      document.getElementById('btnRenamerCopyNames')?.addEventListener('click', () => {
+        const txt = renamerOutputText ? renamerOutputText.value.trim() : '';
+        if (!txt) return alert('Belum ada hasil nama untuk disalin.');
+        window.LocalSpinClient.clientCopyText(txt);
+        const btn = document.getElementById('btnRenamerCopyNames');
+        const orig = btn.innerHTML;
+        btn.textContent = '✓ Tersalin';
+        setTimeout(() => (btn.innerHTML = orig), 1400);
+      });
+
+      document.getElementById('btnRenamerCopyPrompt')?.addEventListener('click', () => {
+        const katas = (textareaRenamerKata?.value || 'jasa-pasang-kanopi').split(/\r?\n/).filter(Boolean).slice(0, 3).join(', ');
+        const promptText = `Buatkan 10 baris pola nama file gambar SEO Google Images dengan format Nested Spintax.\nTopik/Keyword: ${katas}\nWajib gunakan token persis seperti ini di dalam pola:\n- [kata]\n- [kota]\n- [wilayah]\n- [angka]\n- [provinsi]\ndan variasi spintax {kata1|kata2|kata3}.\nContoh output:\n{foto|gambar|dokumentasi}-[kata]-{murah|terbaik}-di-[wilayah]-[kota]-[angka]\nBerikan langsung 10 baris polanya saja tanpa penomoran.`;
+        window.LocalSpinClient.clientCopyText(promptText);
+        alert('✓ Prompt Chatbot Spintax berhasil disalin! Tempel di ChatGPT / Gemini / DeepSeek, lalu salin hasilnya ke kotak Chatbot di bawah.');
+      });
+
+      document.getElementById('btnRenamerMergeChatbot')?.addEventListener('click', () => {
+        const cbEl = document.getElementById('textareaRenamerChatbot');
+        const patEl = document.getElementById('inputRenamerPattern');
+        const extra = (cbEl?.value || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (!extra.length) return alert('Tempel dulu hasil spintax dari chatbot.');
+        const cur = (patEl?.value || '').trim();
+        if (patEl) patEl.value = (cur ? cur + '\n' : '') + extra.join('\n');
+        if (cbEl) cbEl.value = '';
+        alert(`✓ ${extra.length} baris pola spintax dari Chatbot berhasil digabungkan ke Pola Nama!`);
+      });
 
       document.getElementById('btnRenamerDownloadZip')?.addEventListener('click', async () => {
-        if (!renamerPreparedFiles.length || !renamerCurrentBatch.length) {
-          return alert('Silakan pilih atau seret minimal 1 file/gambar terlebih dahulu.');
-        }
+        const selFiles = getSelectedRenamerFiles();
+        const names = getOutputBaseNames();
+        if (!selFiles.length) return alert('Pilih minimal 1 gambar di panel kiri.');
+        if (!names.length) return alert('Klik "⚡ Generate Nama" terlebih dahulu.');
+
         const btn = document.getElementById('btnRenamerDownloadZip');
         const orig = btn.innerHTML;
         btn.disabled = true;
         btn.innerHTML = '⏳ Mengemas ZIP...';
         try {
           const zipEntries = [];
-          for (let i = 0; i < renamerPreparedFiles.length; i++) {
-            const prep = renamerPreparedFiles[i];
-            const meta = renamerCurrentBatch[i];
-            const buf = await prep.file.arrayBuffer();
-            zipEntries.push({
-              name: meta.newName,
-              content: new Uint8Array(buf)
-            });
+          const used = new Set();
+          for (let i = 0; i < selFiles.length; i++) {
+            const f = selFiles[i];
+            const e = '.' + getRenamerExt(f.name);
+            const base = names[i % names.length];
+            let newName = base + e;
+            let c = 2;
+            while (used.has(newName.toLowerCase())) {
+              newName = `${base}-${c++}${e}`;
+            }
+            used.add(newName.toLowerCase());
+            const buf = await f.file.arrayBuffer();
+            zipEntries.push({ name: newName, content: new Uint8Array(buf) });
           }
-          const kwSlug = (document.getElementById('inputRenamerKeyword')?.value || 'renamed-images')
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '-')
-            .replace(/^-|-$/g, '');
           const zipBytes = window.LocalSpinClient.clientBuildZipUint8Array(zipEntries);
           const blob = new Blob([zipBytes], { type: 'application/zip' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `spintax-images-${kwSlug}-${renamerCurrentBatch.length}-files.zip`;
+          a.download = `gambar-renamed-${new Date().toISOString().slice(0, 10)}.zip`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
         } finally {
           btn.disabled = false;
           btn.innerHTML = orig;
         }
       });
 
-      document.getElementById('btnRenamerExportCsv')?.addEventListener('click', () => {
-        if (!renamerCurrentBatch.length) return alert('Belum ada data file untuk diekspor.');
-        const headers = ['No', 'Nama_File_Asli', 'Nama_File_Baru_SEO', 'Alt_Text_Google_Images', 'Title_Gambar', 'Target_Geolokasi'];
-        const rows = renamerCurrentBatch.map((it) => [
-          it.index,
-          it.originalName,
-          it.newName,
-          it.seoAltText,
-          it.seoTitle,
-          it.geoLabel || 'Indonesia'
-        ]);
-        const csv = window.LocalSpinClient.buildCleanCsvString(headers, rows);
-        window.LocalSpinClient.clientDownloadFile(`google-images-rename-mapping-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8;');
+      document.getElementById('btnRenamerDirectDisk')?.addEventListener('click', async () => {
+        if (!('showDirectoryPicker' in window)) {
+          return alert('Browser Anda tidak mendukung File System Access API.\nGunakan tombol "⬇ Unduh ZIP (nama baru)".');
+        }
+        const selFiles = getSelectedRenamerFiles();
+        const names = getOutputBaseNames();
+        if (!selFiles.length) return alert('Pilih gambar dulu di panel kiri.');
+        if (!names.length) return alert('Generate nama dulu.');
+
+        let dir;
+        try {
+          dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+        } catch (_) {
+          return;
+        }
+        if (!confirm(`Folder: "${dir.name}"\n\nFile di folder tersebut akan di-rename langsung DI TEMPAT. Lanjutkan?`)) return;
+
+        let ok = 0;
+        let fail = 0;
+        const used = new Set();
+        for (let i = 0; i < selFiles.length; i++) {
+          const f = selFiles[i];
+          try {
+            const srcHandle = await dir.getFileHandle(f.name);
+            const blob = await srcHandle.getFile();
+            const e = '.' + getRenamerExt(f.name);
+            const base = names[i % names.length];
+            let newName = base + e;
+            let c = 2;
+            while (used.has(newName.toLowerCase())) {
+              newName = `${base}-${c++}${e}`;
+            }
+            used.add(newName.toLowerCase());
+            const destHandle = await dir.getFileHandle(newName, { create: true });
+            const w = await destHandle.createWritable();
+            await w.write(blob);
+            await w.close();
+            if (newName !== f.name) await dir.removeEntry(f.name);
+            ok++;
+          } catch (_) {
+            fail++;
+          }
+        }
+        alert(`Selesai.\nBerhasil: ${ok}\nGagal: ${fail}`);
       });
 
-      document.getElementById('btnRenamerCopyNames')?.addEventListener('click', () => {
-        if (!renamerCurrentBatch.length) return alert('Belum ada nama file baru.');
-        const text = renamerCurrentBatch.map((it) => it.newName).join('\n');
-        window.LocalSpinClient.clientCopyText(text);
-        alert(`✓ ${renamerCurrentBatch.length} nama file SEO berhasil disalin!`);
+      document.getElementById('btnRenamerExportCsv')?.addEventListener('click', () => {
+        const names = getOutputBaseNames();
+        if (!names.length) return alert('Belum ada hasil nama yang di-generate.');
+        const headers = ['No', 'Nama_File_Asli', 'Nama_File_Baru_SEO', 'Alt_Text_Google_Images'];
+        const selFiles = getSelectedRenamerFiles();
+        const rows = names.map((base, idx) => {
+          const orig = selFiles[idx] ? selFiles[idx].name : '-';
+          const ext = selFiles[idx] ? '.' + getRenamerExt(orig) : '.jpg';
+          const alt = base.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          return [idx + 1, orig, `${base}${ext}`, alt];
+        });
+        const csv = window.LocalSpinClient.buildCleanCsvString(headers, rows);
+        window.LocalSpinClient.clientDownloadFile(`spinrenamer-seo-${Date.now()}.csv`, csv, 'text/csv;charset=utf-8;');
       });
 
       populateRenamerRegions();
+      syncFromStudioGenerator(true);
+      updateRenamerCountsAndMap();
     });
 
     // Initialize & handle ?tab=... query parameter
