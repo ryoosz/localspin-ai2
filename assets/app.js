@@ -2729,6 +2729,114 @@ function parseChatbotInto5EmailParts(rawText = '', fallbackCfg = {}) {
   return res;
 }
 
+/**
+ * Advanced Spintax Image & File Renamer Engine (Google Images SEO)
+ * Menghasilkan nama file unik berbasis nested spintax, geolokasi, dan numbering.
+ */
+function clientGenerateRenamedFileBatch({
+  files = [],
+  pattern = '{jual|jasa|harga|pusat}-{{keyword}}-{{kecamatan}}-{{kota}}-{{no_pad2}}',
+  keyword = 'produk-unggulan',
+  geoPool = [],
+  startNumber = 1,
+  stepNumber = 1,
+  separator = '-',
+  lowercase = true,
+  deduplicate = true
+} = {}) {
+  const safeFiles = Array.isArray(files) ? files : [];
+  const safeGeo = Array.isArray(geoPool) && geoPool.length > 0
+    ? geoPool
+    : [{ wilayah: 'Indonesia', kota: 'Jakarta', kecamatan: '' }];
+  const now = new Date();
+  const dateStr = now.toISOString().slice(0, 10);
+  const yearStr = String(now.getFullYear());
+  const usedNames = new Set();
+
+  return safeFiles.map((fileItem, idx) => {
+    const origName = String(fileItem.name || `file-${idx + 1}.jpg`).trim();
+    const lastDot = origName.lastIndexOf('.');
+    const baseOrig = lastDot > 0 ? origName.slice(0, lastDot) : origName;
+    const ext = lastDot > 0 ? origName.slice(lastDot).toLowerCase() : '';
+
+    const geo = safeGeo[idx % safeGeo.length] || {};
+    const numVal = (Number(startNumber) || 1) + idx * (Number(stepNumber) || 1);
+    const pad2 = String(numVal).padStart(2, '0');
+    const pad3 = String(numVal).padStart(3, '0');
+    const pad4 = String(numVal).padStart(4, '0');
+    const randId = Math.random().toString(36).slice(2, 6);
+
+    // 1. Resolve nested spintax
+    let resolved = clientResolveSpintax(String(pattern || '{{keyword}}-{{no_pad2}}'));
+
+    // 2. Replace variables
+    const vars = {
+      '{{keyword}}': keyword || 'produk',
+      '{{topik}}': keyword || 'produk',
+      '{{kota}}': geo.kota || geo.labelKotaKabupaten || '',
+      '{{kota_kabupaten}}': geo.kota || geo.labelKotaKabupaten || '',
+      '{{kecamatan}}': geo.kecamatan || '',
+      '{{provinsi}}': geo.wilayah || '',
+      '{{wilayah}}': geo.wilayah || '',
+      '{{no}}': String(numVal),
+      '{{no_pad2}}': pad2,
+      '{{no_pad3}}': pad3,
+      '{{no_pad4}}': pad4,
+      '{{nama_asli}}': baseOrig,
+      '{{tanggal}}': dateStr,
+      '{{tahun}}': yearStr,
+      '{{random_id}}': randId
+    };
+
+    Object.entries(vars).forEach(([token, val]) => {
+      resolved = resolved.split(token).join(String(val || ''));
+    });
+
+    // 3. Slugify for Google Images SEO
+    const sep = separator === '_' ? '_' : separator === '' ? '' : '-';
+    let slug = resolved
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9\s_-]+/g, ' ')
+      .trim()
+      .replace(/[\s_-]+/g, sep);
+
+    if (sep) {
+      const escSep = sep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      slug = slug.replace(new RegExp(`^${escSep}+|${escSep}+$`, 'g'), '');
+    }
+    if (!slug) slug = `gambar-${pad2}`;
+    if (lowercase) slug = slug.toLowerCase();
+
+    let finalName = `${slug}${ext}`;
+    if (deduplicate) {
+      let counter = 2;
+      while (usedNames.has(finalName.toLowerCase())) {
+        finalName = `${slug}${sep || '-'}${counter}${ext}`;
+        counter++;
+      }
+      usedNames.add(finalName.toLowerCase());
+    }
+
+    // Build Google Images Alt Text & Title recommendation
+    const humanAlt = finalName
+      .replace(ext, '')
+      .replace(/[-_]+/g, ' ')
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+      .trim();
+
+    return {
+      index: idx + 1,
+      originalName: origName,
+      newName: finalName,
+      ext,
+      geoLabel: [geo.kecamatan ? `Kec. ${geo.kecamatan}` : '', geo.kota || geo.wilayah].filter(Boolean).join(', '),
+      seoAltText: humanAlt,
+      seoTitle: `${humanAlt} (${geo.kota || 'Indonesia'})`
+    };
+  });
+}
+
 window.LocalSpinClient = {
   MAX_IMAGES_PER_PROJECT,
   LOCALSPIN_REGIONS,
@@ -2784,5 +2892,6 @@ window.LocalSpinClient = {
   clientCountPermutations,
   stripSectionMarkers,
   normalizeSmartHref,
-  clientCompareArticles
+  clientCompareArticles,
+  clientGenerateRenamedFileBatch
 };

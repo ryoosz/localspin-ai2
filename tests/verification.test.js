@@ -1505,3 +1505,19 @@ test('16. Google Maps Live Direct Protobuf Stream Scraper & Zero-Key Fallback Pi
   assert.ok(serverData.providerUsed === 'google_maps_live_scrape' || serverData.providerUsed === 'free_osm_real_poi');
   assert.ok(serverData.attribution.length > 5);
 });
+
+test('17. Advanced Spintax Image & File Renamer (Google Images SEO + Geolocation + Numbering)', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const rootDir = path.join(__dirname, '..');
+  const seoToolsHtml = fs.readFileSync(path.join(rootDir, 'seo-tools.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(rootDir, 'assets/app.js'), 'utf8');
+  const dashHtml = fs.readFileSync(path.join(rootDir, 'dashboard.html'), 'utf8');
+
+  assert.ok(seoToolsHtml.includes('id="tabBtnRenamer"'), 'seo-tools.html must include Tab 8 button');
+  assert.ok(seoToolsHtml.includes('id="tabRenamer"'), 'seo-tools.html must include Tab 8 pane');
+  assert.ok(seoToolsHtml.includes('id="renamerFileInput"'), 'Tab 8 must include multi-file picker');
+  assert.ok(seoToolsHtml.includes('id="btnRenamerDownloadZip"'), 'Tab 8 must include ZIP download button');
+  assert.ok(dashHtml.includes('seo-tools.html?tab=renamer'), 'dashboard.html must link to Spintax Renamer');
+  assert.ok(appJs.includes('function clientGenerateRenamedFileBatch'), 'assets/app.js must define clientGenerateRenamedFileBatch');
+});
