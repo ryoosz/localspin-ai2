@@ -201,11 +201,16 @@
 
           <!-- Pengaturan & Info Berapa Kali Di-Spin Kabupaten/Kota & Kecamatan -->
           <div id="spinRegionControlCard" class="spin-region-info-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 0.5rem;">
-              <strong style="font-size: 0.84rem; color: #1e3a8a;">🎛️ Atur &amp; Info Spin Kabupaten/Kota + Kecamatan</strong>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 0.45rem; flex-wrap: wrap;">
+              <strong style="font-size: 0.84rem; color: #1e3a8a;">🎛️ Atur &amp; Info Spin Kuota Tempat (Kab/Kota + Kecamatan)</strong>
               <button type="button" id="btnSelectAllKabKotaInProv" class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 2px 7px;" title="Gunakan seluruh Kota/Kabupaten di Provinsi ini">Semua Kab/Kota</button>
             </div>
-            <div class="grid-3" style="gap: 0.45rem; margin-bottom: 0.5rem;">
+
+            <!-- Langkah 1: Tentukan terlebih dahulu berapa kali ingin di-spin -->
+            <div style="font-size: 0.72rem; font-weight: 700; color: #1e40af; margin-bottom: 0.35rem;">
+              1️⃣ Tentukan Terlebih Dahulu Jumlah Spin Awal:
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.45rem; align-items: end; margin-bottom: 0.55rem;">
               <div>
                 <label class="form-label" for="inputSpinKabKotaCount" style="font-size: 0.72rem; margin-bottom: 3px;">Jml Kab/Kota Di-Spin</label>
                 <input type="number" id="inputSpinKabKotaCount" class="form-control" min="1" max="38" value="1" style="padding: 5px 7px; height: 34px; font-size: 0.82rem; font-weight: 700;" />
@@ -215,17 +220,30 @@
                 <input type="number" id="inputSpinPerKecamatan" class="form-control" min="1" max="50" value="1" style="padding: 5px 7px; height: 34px; font-size: 0.82rem; font-weight: 700;" />
               </div>
               <div>
-                <label class="form-label" for="inputMaxSpinPerKabKota" style="font-size: 0.72rem; margin-bottom: 3px;" title="Isi 0 untuk otomatis (Kecamatan × Spin/Kec), atau isi angka kuota spin per Kabupaten/Kota">Kuota / Kab-Kota (0=Auto)</label>
-                <input type="number" id="inputMaxSpinPerKabKota" class="form-control" min="0" max="250" value="0" style="padding: 5px 7px; height: 34px; font-size: 0.82rem;" />
+                <button type="button" id="btnShowSpinCityDisplay" class="btn btn-primary btn-sm" style="height: 34px; font-size: 0.74rem; font-weight: 700; padding: 0 10px; white-space: nowrap;" title="Hitung & tampilkan display kuota spin per kota">
+                  📊 Tampilkan Kuota Kota
+                </button>
               </div>
             </div>
-            <div style="font-size: 0.71rem; color: var(--text-muted); margin-bottom: 0.45rem;">
-              💡 Tip: Angka kotak kecil pada tiap chip Kecamatan di atas juga bisa diatur berbeda per-kecamatan.
+
+            <!-- Langkah 2 & 3: Display berapa kali kota di-spin & ubah kuota per tempat/kota -->
+            <div id="spinCityDisplaySection" style="border-top: 1px dashed #93c5fd; padding-top: 0.5rem; margin-top: 0.25rem;">
+              <div id="spinKabKecSummaryHeader" style="font-size: 0.78rem; font-weight: 700; color: #0f172a; margin-bottom: 3px;">
+                📊 Info Spin: Menghitung rincian Kabupaten/Kota &amp; Kecamatan...
+              </div>
+              <div style="font-size: 0.71rem; color: var(--text-muted); margin-bottom: 0.45rem;">
+                2️⃣ Display jumlah spin per kota telah muncul. <strong>Ubah angka kuota</strong> di samping nama kota di bawah untuk mengatur nilai spin khusus tempat tersebut (atau atur per-kecamatan di chip atas).
+              </div>
+              <div id="spinKabKecBreakdownList" class="spin-kab-list" aria-live="polite"></div>
+
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed #cbd5e1; flex-wrap: wrap;">
+                <label class="form-label" for="inputMaxSpinPerKabKota" style="font-size: 0.71rem; margin: 0; color: var(--text-secondary);" title="Opsional: Isi angka > 0 untuk menyamakan kuota semua Kab/Kota sekaligus, atau biarkan 0 (Auto)">
+                  Kuota Seragam Semua Kab/Kota (0=Auto):
+                </label>
+                <input type="number" id="inputMaxSpinPerKabKota" class="form-control" min="0" max="250" value="0" style="width: 78px; padding: 3px 6px; height: 28px; font-size: 0.78rem; font-weight: 700;" />
+              </div>
             </div>
-            <div id="spinKabKecSummaryHeader" style="font-size: 0.78rem; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
-              📊 Info Spin: Menghitung rincian Kabupaten/Kota &amp; Kecamatan...
-            </div>
-            <div id="spinKabKecBreakdownList" class="spin-kab-list" aria-live="polite"></div>
+
             <div style="margin-top: 0.5rem;">
               <span id="cp1SaveFolderPreview" class="save-folder-badge">📁 [Keyword][Provinsi][Kota][0 Spin]</span>
             </div>
@@ -1896,6 +1914,9 @@
         if (spinKabEl) spinKabEl.value = String(p.spinKabKotaCount || 1);
         if (spinKecEl) spinKecEl.value = String(p.spinPerKecamatan || 1);
         if (spinQuotaEl) spinQuotaEl.value = String(p.maxSpinPerKabKota || 0);
+        customKabKotaQuotas = (p.customKabKotaQuotas && typeof p.customKabKotaQuotas === 'object')
+          ? { ...p.customKabKotaQuotas }
+          : {};
         const spinKabCp6 = document.getElementById('inputSpinKabKotaCp6');
         const spinKecCp6 = document.getElementById('inputSpinPerKecCp6');
         if (spinKabCp6) spinKabCp6.value = String(p.spinKabKotaCount || 1);
@@ -1963,6 +1984,7 @@
           spinKabKotaCount: Number(document.getElementById('inputSpinKabKotaCount')?.value) || 1,
           spinPerKecamatan: Number(document.getElementById('inputSpinPerKecamatan')?.value) || 1,
           maxSpinPerKabKota: Number(document.getElementById('inputMaxSpinPerKabKota')?.value) || 0,
+          customKabKotaQuotas: { ...customKabKotaQuotas },
           images: imgs
         };
         persistProjectsMapSafe();
@@ -2058,6 +2080,8 @@
         });
       }
 
+      let customKabKotaQuotas = {};
+
       function computePlannedSpinPool({ honorManualMax = false } = {}) {
         const w = getSelectedWilayahObj();
         const d = getSelectedDaerahObj();
@@ -2123,13 +2147,17 @@
             });
           }
 
-          if (quotaPerKabKota > 0 && daerahEntries.length > 0) {
-            if (daerahEntries.length > quotaPerKabKota) {
-              daerahEntries.length = quotaPerKabKota;
+          const kabKey = `${w.wilayah}::${daerahObj.labelLengkap}`;
+          const customQuota = Number(customKabKotaQuotas[kabKey]) || 0;
+          const effectiveQuota = customQuota > 0 ? customQuota : quotaPerKabKota;
+
+          if (effectiveQuota > 0 && daerahEntries.length > 0) {
+            if (daerahEntries.length > effectiveQuota) {
+              daerahEntries.length = effectiveQuota;
             } else {
               const baseCopy = daerahEntries.slice();
               let ptr = 0;
-              while (daerahEntries.length < quotaPerKabKota) {
+              while (daerahEntries.length < effectiveQuota) {
                 daerahEntries.push({ ...baseCopy[ptr % baseCopy.length] });
                 ptr++;
               }
@@ -2203,12 +2231,62 @@
           } else {
             listEl.innerHTML = summary.kabupatenList
               .map((kab, idx) => {
+                const kabKey = `${kab.wilayah}::${kab.label}`;
+                const isCustom = Number(customKabKotaQuotas[kabKey]) > 0;
                 const kecTags = kab.kecamatanList
                   .map((kc) => `${kc.nama} (<strong>${kc.spinCount}x</strong>)`)
                   .join(', ');
-                return `<div class="spin-kab-row"><strong>🏛️ #${idx + 1} ${kab.label}: ${kab.spinCount}x Spin</strong> (${kab.kecamatanCount} Kec) &rarr; <span style="color:var(--text-secondary);">${kecTags}</span></div>`;
+                return `
+                  <div class="spin-kab-row" style="padding: 7px 9px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 3px;">
+                      <div>
+                        <strong>🏛️ #${idx + 1} ${kab.label}: ${kab.spinCount}x Spin</strong>
+                        <span style="color: var(--text-muted); font-size: 0.71rem;">(${kab.kecamatanCount} Kec)</span>
+                        ${isCustom ? '<span class="badge badge-pass" style="font-size: 0.65rem; padding: 1px 5px; margin-left: 4px;">Kuota Kustom</span>' : ''}
+                      </div>
+                      <div style="display: inline-flex; align-items: center; gap: 4px;">
+                        <label style="font-size: 0.7rem; font-weight: 700; color: #1e40af; margin: 0;">Ubah Kuota:</label>
+                        <input
+                          type="number"
+                          class="form-control kab-quota-input"
+                          data-kab-key="${kabKey.replace(/"/g, '&quot;')}"
+                          min="1"
+                          max="250"
+                          value="${kab.spinCount}"
+                          title="Ubah berapa kali kuota spin untuk ${kab.label}"
+                          style="width: 62px; height: 26px; padding: 2px 5px; font-size: 0.76rem; font-weight: 700; text-align: center;"
+                        />
+                        <span style="font-size: 0.7rem; color: var(--text-secondary);">x</span>
+                        ${isCustom ? `<button type="button" class="btn btn-secondary btn-sm btn-reset-kab-quota" data-kab-key="${kabKey.replace(/"/g, '&quot;')}" title="Kembalikan ke hitungan otomatis" style="padding: 1px 6px; font-size: 0.68rem;">↺ Auto</button>` : ''}
+                      </div>
+                    </div>
+                    <div style="color:var(--text-secondary); font-size: 0.72rem;">&rarr; ${kecTags}</div>
+                  </div>
+                `;
               })
               .join('');
+
+            listEl.querySelectorAll('.kab-quota-input').forEach((inp) => {
+              inp.addEventListener('change', (ev) => {
+                const k = ev.target.dataset.kabKey;
+                const val = Math.max(1, Math.min(250, Number(ev.target.value) || 1));
+                ev.target.value = String(val);
+                if (k) customKabKotaQuotas[k] = val;
+                syncSpinPlanToUI();
+                updateCapacityAdvisorUI();
+                saveFormIntoActiveProject();
+              });
+            });
+
+            listEl.querySelectorAll('.btn-reset-kab-quota').forEach((btn) => {
+              btn.addEventListener('click', (ev) => {
+                const k = ev.target.dataset.kabKey;
+                if (k) delete customKabKotaQuotas[k];
+                syncSpinPlanToUI();
+                updateCapacityAdvisorUI();
+                saveFormIntoActiveProject();
+              });
+            });
           }
         }
 
@@ -3539,6 +3617,7 @@ ${expandBlobUrlsForExport(art.htmlContent)}
         e.target.value = String(v);
         const cp6El = document.getElementById('inputSpinPerKecCp6');
         if (cp6El) cp6El.value = String(v);
+        customKabKotaQuotas = {};
         applySpinPerKecToAllChips(v);
         syncSpinPlanToUI();
         updateCapacityAdvisorUI();
@@ -3549,6 +3628,7 @@ ${expandBlobUrlsForExport(art.htmlContent)}
         e.target.value = String(v);
         const cp1El = document.getElementById('inputSpinPerKecamatan');
         if (cp1El) cp1El.value = String(v);
+        customKabKotaQuotas = {};
         applySpinPerKecToAllChips(v);
         syncSpinPlanToUI();
         updateCapacityAdvisorUI();
@@ -3557,8 +3637,21 @@ ${expandBlobUrlsForExport(art.htmlContent)}
       document.getElementById('inputMaxSpinPerKabKota')?.addEventListener('change', (e) => {
         const v = Math.max(0, Math.min(250, Number(e.target.value) || 0));
         e.target.value = String(v);
+        customKabKotaQuotas = {};
         syncSpinPlanToUI();
         updateCapacityAdvisorUI();
+      });
+
+      document.getElementById('btnShowSpinCityDisplay')?.addEventListener('click', () => {
+        syncSpinPlanToUI();
+        updateCapacityAdvisorUI();
+        const displaySec = document.getElementById('spinCityDisplaySection');
+        if (displaySec) {
+          displaySec.style.display = 'block';
+          displaySec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          const firstQuotaInput = displaySec.querySelector('.kab-quota-input');
+          if (firstQuotaInput) firstQuotaInput.focus();
+        }
       });
 
       document.getElementById('btnSelectAllKabKotaInProv')?.addEventListener('click', () => {
