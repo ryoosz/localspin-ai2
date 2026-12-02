@@ -1520,4 +1520,8 @@ test('17. Advanced Spintax Image & File Renamer (Google Images SEO + Geolocation
   assert.ok(seoToolsHtml.includes('id="btnRenamerDownloadZip"'), 'Tab 8 must include ZIP download button');
   assert.ok(dashHtml.includes('seo-tools.html?tab=renamer'), 'dashboard.html must link to Spintax Renamer');
   assert.ok(appJs.includes('function clientGenerateRenamedFileBatch'), 'assets/app.js must define clientGenerateRenamedFileBatch');
+  assert.ok(dashHtml.includes('xmlns:dc="http://purl.org/dc/elements/1.1/"'), 'WordPress WXR export must declare dc namespace');
+  assert.ok(dashHtml.includes('<wp:author>'), 'WordPress WXR export must include <wp:author> block');
+  assert.ok(dashHtml.includes('<dc:creator>'), 'WordPress WXR export must include <dc:creator> on items');
+  assert.ok(dashHtml.includes('<wp:post_date>'), 'WordPress WXR export must include <wp:post_date> on items');
 });
