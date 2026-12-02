@@ -4070,7 +4070,27 @@ ${expandBlobUrlsForExport(art.htmlContent)}
             const pubRfc = itemDate.toUTCString();
             const catName = stripXmlCtrl(a.kotaKabupaten || a.wilayah || 'Artikel').trim() || 'Artikel';
             const catSlug = catName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'artikel';
-            const htmlBody = expandBlobUrlsForExport(a.htmlContent || '');
+            const focusKw = stripXmlCtrl((document.getElementById('quizPrimaryKeyword')?.value || inputTopic.value || a.title || '').trim());
+            const seoTitle = stripXmlCtrl(a.metaTitle || a.title || `Artikel ${postId}`);
+            const seoDesc = stripXmlCtrl(a.metaDescription || '');
+            const tagList = [focusKw, a.kecamatan, a.kotaKabupaten].map((t) => stripXmlCtrl(t || '').trim()).filter(Boolean);
+            const tagsXml = [...new Set(tagList)]
+              .map((t) => {
+                const tSlug = t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tag';
+                return `    <category domain="post_tag" nicename="${tSlug}">${cdata(t)}</category>`;
+              })
+              .join('\n');
+
+            let htmlBody = expandBlobUrlsForExport(a.htmlContent || '');
+            // Pastikan gambar rapi & responsif di dalam WordPress tanpa bergantung CSS eksternal
+            htmlBody = htmlBody.replace(
+              /<figure class="seo-article-figure">/g,
+              '<figure class="seo-article-figure wp-block-image aligncenter size-large" style="margin: 1.25rem auto; text-align: center; max-width: 720px; width: 100%;">'
+            );
+            htmlBody = htmlBody.replace(
+              /<div class="article-images-grid">/g,
+              '<div class="article-images-grid" style="margin: 1.25rem auto; text-align: center;">'
+            );
 
             return `  <item>
     <title>${cdata(a.title || `Artikel ${postId}`)}</title>
@@ -4080,7 +4100,7 @@ ${expandBlobUrlsForExport(art.htmlContent)}
     <guid isPermaLink="false">${cdata(`${baseUrl}/?p=${postId}`)}</guid>
     <description></description>
     <content:encoded>${cdata(htmlBody)}</content:encoded>
-    <excerpt:encoded>${cdata(a.metaDescription || '')}</excerpt:encoded>
+    <excerpt:encoded>${cdata(seoDesc)}</excerpt:encoded>
     <wp:post_id>${postId}</wp:post_id>
     <wp:post_date>${cdata(wpDate)}</wp:post_date>
     <wp:post_date_gmt>${cdata(wpDate)}</wp:post_date_gmt>
@@ -4096,6 +4116,31 @@ ${expandBlobUrlsForExport(art.htmlContent)}
     <wp:post_password>${cdata('')}</wp:post_password>
     <wp:is_sticky>0</wp:is_sticky>
     <category domain="category" nicename="${catSlug}">${cdata(catName)}</category>
+${tagsXml}
+    <wp:postmeta>
+      <wp:meta_key>${cdata('_yoast_wpseo_title')}</wp:meta_key>
+      <wp:meta_value>${cdata(seoTitle)}</wp:meta_value>
+    </wp:postmeta>
+    <wp:postmeta>
+      <wp:meta_key>${cdata('_yoast_wpseo_metadesc')}</wp:meta_key>
+      <wp:meta_value>${cdata(seoDesc)}</wp:meta_value>
+    </wp:postmeta>
+    <wp:postmeta>
+      <wp:meta_key>${cdata('_yoast_wpseo_focuskw')}</wp:meta_key>
+      <wp:meta_value>${cdata(focusKw)}</wp:meta_value>
+    </wp:postmeta>
+    <wp:postmeta>
+      <wp:meta_key>${cdata('rank_math_title')}</wp:meta_key>
+      <wp:meta_value>${cdata(seoTitle)}</wp:meta_value>
+    </wp:postmeta>
+    <wp:postmeta>
+      <wp:meta_key>${cdata('rank_math_description')}</wp:meta_key>
+      <wp:meta_value>${cdata(seoDesc)}</wp:meta_value>
+    </wp:postmeta>
+    <wp:postmeta>
+      <wp:meta_key>${cdata('rank_math_focus_keyword')}</wp:meta_key>
+      <wp:meta_value>${cdata(focusKw)}</wp:meta_value>
+    </wp:postmeta>
   </item>`;
           })
           .join('\n');

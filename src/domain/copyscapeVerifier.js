@@ -209,7 +209,7 @@ function renderProjectImagesForArticle({
     });
 
     selectedFigures.push(
-      `<figure class="seo-article-figure"><img src="${url}" title="${resolvedTitle.replace(/"/g, '&quot;')}" alt="${resolvedAlt.replace(/"/g, '&quot;')}" loading="lazy" decoding="async" /><figcaption>${resolvedTitle}</figcaption></figure>`
+      `<figure class="seo-article-figure wp-block-image aligncenter size-large" style="margin: 1.25rem auto; text-align: center; max-width: 720px; width: 100%;"><img src="${url}" title="${resolvedTitle.replace(/"/g, '&quot;')}" alt="${resolvedAlt.replace(/"/g, '&quot;')}" loading="lazy" decoding="async" style="display: block; width: 100%; max-width: 100%; height: auto; max-height: 460px; object-fit: cover; border-radius: 10px; margin: 0 auto;" /><figcaption style="margin-top: 8px; font-size: 0.88rem; color: #475569; text-align: center; line-height: 1.45;">${resolvedTitle}</figcaption></figure>`
     );
   }
 
@@ -286,7 +286,7 @@ function generateCopyscapeSafeBatch({
       } else if (projectImages && projectImages.length > 0) {
         // Replace single <figure> with multi-image project figures or inject title attribute
         finalContent = finalContent.replace(
-          /<figure class="seo-article-figure">[\s\S]*?<\/figure>/i,
+          /<figure class="seo-article-figure[^"]*"[^>]*>[\s\S]*?<\/figure>/i,
           figuresHtml
         );
       } else {

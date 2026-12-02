@@ -584,12 +584,16 @@ function clientRenderProjectImagesForArticle({
 
     metaList.push({ slotIndex: slotNum, url, title: finalTitle, alt: finalAlt });
     figures.push(
-      `<figure class="seo-article-figure"><img src="${url}" title="${finalTitle.replace(/"/g, '&quot;')}" alt="${finalAlt.replace(/"/g, '&quot;')}" loading="lazy" decoding="async" /><figcaption><strong>Gambar #${slotNum}:</strong> ${finalTitle}</figcaption></figure>`
+      `<figure class="seo-article-figure wp-block-image aligncenter size-large" style="margin: 1.25rem auto; text-align: center; max-width: 720px; width: 100%;"><img src="${url}" title="${finalTitle.replace(/"/g, '&quot;')}" alt="${finalAlt.replace(/"/g, '&quot;')}" loading="lazy" decoding="async" style="display: block; width: 100%; max-width: 100%; height: auto; max-height: 460px; object-fit: cover; border-radius: 10px; margin: 0 auto;" /><figcaption style="margin-top: 8px; font-size: 0.88rem; color: #475569; text-align: center; line-height: 1.45;">${finalTitle}</figcaption></figure>`
     );
   }
 
+  const gridStyle = count > 1
+    ? 'display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1.25rem 0;'
+    : 'margin: 1.25rem auto; text-align: center;';
+
   return {
-    figuresHtml: `<div class="article-images-grid">${figures.join('\n')}</div>`,
+    figuresHtml: `<div class="article-images-grid" style="${gridStyle}">${figures.join('\n')}</div>`,
     metaList
   };
 }
@@ -663,31 +667,36 @@ function clientInjectGeo(text, target, extraVars = {}) {
 }
 
 function clientConvertArticleToHtml(rawContent, seoMeta = {}) {
-  const blocks = stripSectionMarkers(rawContent)
+  // Normalize headings (#, ##, ###) so single newlines around headings never merge into <p> or <h1>
+  const normalized = stripSectionMarkers(rawContent)
+    .replace(/\r\n/g, '\n')
+    .replace(/(^|\n)(#{1,3}\s+[^\n]+)/g, '$1\n$2\n\n');
+
+  const blocks = normalized
     .split(/\n\n+/)
     .map((b) => b.trim())
     .filter(Boolean);
 
   const htmlParts = blocks.map((block) => {
-    if (block.startsWith('### ')) {
-      return `<h3>${block.slice(4).trim()}</h3>`;
+    if (/^###\s+/.test(block)) {
+      return `<h3>${block.replace(/^###\s+/, '').trim()}</h3>`;
     }
-    if (block.startsWith('## ')) {
-      return `<h2>${block.slice(3).trim()}</h2>`;
+    if (/^##\s+/.test(block)) {
+      return `<h2>${block.replace(/^##\s+/, '').trim()}</h2>`;
     }
-    if (block.startsWith('# ')) {
-      return `<h1>${block.slice(2).trim()}</h1>`;
+    if (/^#\s+/.test(block)) {
+      return `<h1>${block.replace(/^#\s+/, '').trim()}</h1>`;
     }
-    if (block.startsWith('<figure') || block.startsWith('<div')) {
+    if (/^<(figure|div|h1|h2|h3|ul|ol|blockquote|table)/i.test(block)) {
       return block;
     }
     const lines = block.split('\n');
-    if (lines.every((l) => l.trim().startsWith('- '))) {
+    if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
       const items = lines
         .map((l) => {
           const itemText = l
             .trim()
-            .slice(2)
+            .replace(/^[-*]\s+/, '')
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
           return `  <li>${itemText}</li>`;
         })
