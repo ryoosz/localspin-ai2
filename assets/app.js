@@ -1294,7 +1294,14 @@ WAJIB gunakan 3 penanda blok persis di bawah ini (1 baris per item diawali tanda
 - (tuliskan 10 semantic keywords / LSI / istilah teknis & topik pendukung yang memperkaya kedalaman artikel)
 
 [RELATED_ENTITIES]
-- (tuliskan 10 related entities: komponen, profesi/tim ahli, standar layanan, segmen pelanggan, & entitas lokal Kecamatan {{kecamatan}})`;
+- (tuliskan 10 related entities: komponen, profesi/tim ahli, standar layanan, segmen pelanggan, & entitas lokal Kecamatan {{kecamatan}})
+
+[PARAMETER_KONFIGURASI]
+- Target Panjang: (pilih salah satu: 500 | 750 | 1000 | 1500 | 2000)
+- Article Type: (pilih salah satu: Commercial | Educational | Tutorial | Review | Comparison)
+- Search Intent: (pilih salah satu: Commercial | Transactional | Informational | Navigational)
+- Writing Style: (pilih salah satu: Professional | Conversational | Technical | Educational)
+- Tone: (pilih salah satu: Persuasive | Formal | Neutral | Casual)`;
 }
 
 const ID_STOPWORDS_MINI = new Set([
@@ -1446,12 +1453,58 @@ function splitLinesOrCommaItems(blockText = '') {
   return out;
 }
 
+function detectArticleConfigFromText(raw = '', primaryKeyword = '', mainArticleText = '') {
+  const combined = `${primaryKeyword} ${mainArticleText}`.toLowerCase();
+  const cfg = {
+    articleLength: '1000',
+    articleType: 'Commercial',
+    searchIntent: 'Commercial',
+    writingStyle: 'Professional',
+    tone: 'Persuasive'
+  };
+
+  if (/\b(cara|panduan|tutorial|langkah|tips|trik|langkah-langkah)\b/i.test(combined)) {
+    cfg.articleType = 'Tutorial';
+    cfg.searchIntent = 'Informational';
+    cfg.writingStyle = 'Educational';
+    cfg.tone = 'Casual';
+  } else if (/\b(review|ulasan|kelebihan|kekurangan|perbandingan|vs)\b/i.test(combined)) {
+    cfg.articleType = 'Review';
+    cfg.searchIntent = 'Informational';
+    cfg.writingStyle = 'Conversational';
+    cfg.tone = 'Neutral';
+  } else if (/\b(beli|pesan|order|harga|biaya|tarif|jasa|sewa|promo|diskon|murah|terdekat)\b/i.test(combined)) {
+    cfg.articleType = 'Commercial';
+    cfg.searchIntent = 'Transactional';
+    cfg.writingStyle = 'Professional';
+    cfg.tone = 'Persuasive';
+  }
+
+  const lenMatch = raw.match(/target\s*panjang\s*:\s*(\d{3,4})/i);
+  if (lenMatch && ['500', '750', '1000', '1500', '2000'].includes(lenMatch[1])) cfg.articleLength = lenMatch[1];
+
+  const typeMatch = raw.match(/article\s*type\s*:\s*(Commercial|Educational|Tutorial|Review|Comparison)/i);
+  if (typeMatch) cfg.articleType = typeMatch[1].charAt(0).toUpperCase() + typeMatch[1].slice(1).toLowerCase();
+
+  const intentMatch = raw.match(/search\s*intent\s*:\s*(Commercial|Transactional|Informational|Navigational)/i);
+  if (intentMatch) cfg.searchIntent = intentMatch[1].charAt(0).toUpperCase() + intentMatch[1].slice(1).toLowerCase();
+
+  const styleMatch = raw.match(/writing\s*style\s*:\s*(Professional|Conversational|Technical|Educational)/i);
+  if (styleMatch) cfg.writingStyle = styleMatch[1].charAt(0).toUpperCase() + styleMatch[1].slice(1).toLowerCase();
+
+  const toneMatch = raw.match(/tone\s*:\s*(Persuasive|Formal|Neutral|Casual)/i);
+  if (toneMatch) cfg.tone = toneMatch[1].charAt(0).toUpperCase() + toneMatch[1].slice(1).toLowerCase();
+
+  return cfg;
+}
+
 function parseKeywordResearchIntoChecklist(rawResponse = '', primaryKeyword = '', mainArticleText = '') {
   const raw = String(rawResponse || '').trim();
   const fallback = suggestLocalKeywordsAndEntities(primaryKeyword, mainArticleText);
-  if (!raw) return fallback;
+  const detectedConfig = detectArticleConfigFromText(raw, primaryKeyword, mainArticleText);
+  if (!raw) return { ...fallback, config: detectedConfig };
 
-  const buckets = { secondary: [], semantic: [], entities: [] };
+  const buckets = { secondary: [], semantic: [], entities: [], config: detectedConfig };
   let currentBucket = null;
   let structuredHit = false;
 
@@ -1479,6 +1532,10 @@ function parseKeywordResearchIntoChecklist(rawResponse = '', primaryKeyword = ''
     if (entHeaderRx.test(trimmed)) {
       currentBucket = 'entities';
       structuredHit = true;
+      continue;
+    }
+    if (/^(?:\[\s*PARAMETER_KONFIGURASI\s*\]|#{1,4}\s*.*parameter\s*konfigurasi.*)/i.test(trimmed)) {
+      currentBucket = null;
       continue;
     }
 

@@ -1524,4 +1524,7 @@ test('17. Advanced Spintax Image & File Renamer (Google Images SEO + Geolocation
   assert.ok(dashHtml.includes('<wp:author>'), 'WordPress WXR export must include <wp:author> block');
   assert.ok(dashHtml.includes('<dc:creator>'), 'WordPress WXR export must include <dc:creator> on items');
   assert.ok(dashHtml.includes('<wp:post_date>'), 'WordPress WXR export must include <wp:post_date> on items');
+  assert.ok(dashHtml.includes('id="selectExtraDaerah2"') && dashHtml.includes('id="selectExtraDaerah4"'), 'dashboard.html must allow selecting up to 4 target cities');
+  assert.ok(dashHtml.includes('function autoApplyKeywordResearchToStudio'), 'dashboard.html must auto-populate CP 2 image title/alt & config from 1B');
+  assert.ok(dashHtml.includes('max="2000"'), 'dashboard.html must allow generating up to 2000 spin articles');
 });

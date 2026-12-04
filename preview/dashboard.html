@@ -176,6 +176,34 @@
           </div>
           <span class="form-hint" id="daerahJenisBadge" style="margin-top: -8px; margin-bottom: 10px;">Tipe Daerah: Kota</span>
 
+          <!-- Tambahan Kota Target (Bisa Memilih Hingga 4 Kota) -->
+          <div id="extraCitiesBox" style="background: rgba(59, 130, 246, 0.06); border: 1px dashed #93c5fd; border-radius: 8px; padding: 0.6rem 0.7rem; margin-bottom: 0.85rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 0.45rem;">
+              <strong style="font-size: 0.78rem; color: #1e40af;">🏙️ Tambah Kota Target (Pilih Hingga 4 Kota)</strong>
+              <button type="button" id="btnClearExtraCities" class="btn btn-secondary btn-sm" style="font-size: 0.68rem; padding: 1px 7px;">Reset Kota 2–4</button>
+            </div>
+            <div class="grid-3" style="gap: 0.45rem;">
+              <div>
+                <label class="form-label" for="selectExtraDaerah2" style="font-size: 0.7rem; margin-bottom: 2px;">Kota Tambahan #2</label>
+                <select id="selectExtraDaerah2" class="form-control extra-daerah-select" style="font-size: 0.76rem; padding: 4px 6px; height: 32px;">
+                  <option value="">-- Opsional --</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="selectExtraDaerah3" style="font-size: 0.7rem; margin-bottom: 2px;">Kota Tambahan #3</label>
+                <select id="selectExtraDaerah3" class="form-control extra-daerah-select" style="font-size: 0.76rem; padding: 4px 6px; height: 32px;">
+                  <option value="">-- Opsional --</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="selectExtraDaerah4" style="font-size: 0.7rem; margin-bottom: 2px;">Kota Tambahan #4</label>
+                <select id="selectExtraDaerah4" class="form-control extra-daerah-select" style="font-size: 0.76rem; padding: 4px 6px; height: 32px;">
+                  <option value="">-- Opsional --</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           <div class="form-group">
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <label class="form-label" style="margin-bottom: 0;">Target Kecamatan</label>
@@ -217,7 +245,7 @@
               </div>
               <div>
                 <label class="form-label" for="inputSpinPerKecamatan" style="font-size: 0.72rem; margin-bottom: 3px;">Spin / Kecamatan (x)</label>
-                <input type="number" id="inputSpinPerKecamatan" class="form-control" min="1" max="50" value="1" style="padding: 5px 7px; height: 34px; font-size: 0.82rem; font-weight: 700;" />
+                <input type="number" id="inputSpinPerKecamatan" class="form-control" min="1" max="200" value="1" style="padding: 5px 7px; height: 34px; font-size: 0.82rem; font-weight: 700;" />
               </div>
               <div>
                 <button type="button" id="btnShowSpinCityDisplay" class="btn btn-primary btn-sm" style="height: 34px; font-size: 0.74rem; font-weight: 700; padding: 0 10px; white-space: nowrap;" title="Hitung & tampilkan display kuota spin per kota">
@@ -240,7 +268,7 @@
                 <label class="form-label" for="inputMaxSpinPerKabKota" style="font-size: 0.71rem; margin: 0; color: var(--text-secondary);" title="Opsional: Isi angka > 0 untuk menyamakan kuota semua Kab/Kota sekaligus, atau biarkan 0 (Auto)">
                   Kuota Seragam Semua Kab/Kota (0=Auto):
                 </label>
-                <input type="number" id="inputMaxSpinPerKabKota" class="form-control" min="0" max="250" value="0" style="width: 78px; padding: 3px 6px; height: 28px; font-size: 0.78rem; font-weight: 700;" />
+                <input type="number" id="inputMaxSpinPerKabKota" class="form-control" min="0" max="1000" value="0" style="width: 78px; padding: 3px 6px; height: 28px; font-size: 0.78rem; font-weight: 700;" />
               </div>
             </div>
 
@@ -335,7 +363,7 @@
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="inputMaxArticlesToGen">Target Jumlah Artikel</label>
-              <input type="number" id="inputMaxArticlesToGen" class="form-control" min="1" max="250" value="5" />
+              <input type="number" id="inputMaxArticlesToGen" class="form-control" min="1" max="2000" value="5" />
             </div>
           </div>
 
@@ -958,7 +986,7 @@
               &#9889; Generate Sesuai Rekomendasi Ideal
             </button>
             <button type="button" id="btnApplyMaxSafeCount" class="btn btn-secondary btn-sm">
-              &#128640; Generate Maksimal Aman (250 Artikel)
+              &#128640; Generate Maksimal Aman (Hingga 2000 Artikel)
             </button>
           </div>
         </section>
@@ -1044,7 +1072,7 @@
               </label>
               <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; color: #1e40af;">
                 <span>Spin / Kecamatan:</span>
-                <input type="number" id="inputSpinPerKecCp6" class="form-control" min="1" max="50" value="1" style="width: 58px; height: 30px; padding: 3px 6px; font-size: 0.8rem; font-weight: 700;" />
+                <input type="number" id="inputSpinPerKecCp6" class="form-control" min="1" max="200" value="1" style="width: 58px; height: 30px; padding: 3px 6px; font-size: 0.8rem; font-weight: 700;" />
               </label>
             </div>
           </div>
@@ -1925,6 +1953,12 @@
         if (spinKabCp6) spinKabCp6.value = String(p.spinKabKotaCount || 1);
         if (spinKecCp6) spinKecCp6.value = String(p.spinPerKecamatan || 1);
 
+        const extraIds = Array.isArray(p.extraDaerahIds) ? p.extraDaerahIds : [];
+        ['selectExtraDaerah2', 'selectExtraDaerah3', 'selectExtraDaerah4'].forEach((elId, i) => {
+          const el = document.getElementById(elId);
+          if (el) el.value = extraIds[i] || '';
+        });
+
         updateDetectedLanguageUI();
         updateImagePoolUI();
         currentBatchArticles = [];
@@ -1988,6 +2022,9 @@
           spinPerKecamatan: Number(document.getElementById('inputSpinPerKecamatan')?.value) || 1,
           maxSpinPerKabKota: Number(document.getElementById('inputMaxSpinPerKabKota')?.value) || 0,
           customKabKotaQuotas: { ...customKabKotaQuotas },
+          extraDaerahIds: ['selectExtraDaerah2', 'selectExtraDaerah3', 'selectExtraDaerah4']
+            .map((id) => document.getElementById(id)?.value || '')
+            .filter(Boolean),
           images: imgs
         };
         persistProjectsMapSafe();
@@ -2008,6 +2045,52 @@
         if (w.id === 'wil-jabar') opt.selected = true;
         selectWilayah.appendChild(opt);
       });
+
+      // Populate Pilihan Kota Tambahan #2, #3, #4 (hingga 4 kota) dari seluruh 38 Provinsi
+      (function populateExtraDaerahSelectors() {
+        const extraIds = ['selectExtraDaerah2', 'selectExtraDaerah3', 'selectExtraDaerah4'];
+        extraIds.forEach((elId) => {
+          const sel = document.getElementById(elId);
+          if (!sel) return;
+          sel.innerHTML = '<option value="">-- Opsional --</option>';
+          LOCALSPIN_REGIONS.forEach((w) => {
+            const grp = document.createElement('optgroup');
+            grp.label = w.wilayah;
+            (w.daerahList || []).forEach((d) => {
+              const opt = document.createElement('option');
+              opt.value = d.id;
+              opt.textContent = `${d.labelLengkap}`;
+              grp.appendChild(opt);
+            });
+            sel.appendChild(grp);
+          });
+          sel.addEventListener('change', () => {
+            const chosenCount = 1 + extraIds.filter((id) => Boolean(document.getElementById(id)?.value)).length;
+            const spinKabEl = document.getElementById('inputSpinKabKotaCount');
+            const spinKabCp6 = document.getElementById('inputSpinKabKotaCp6');
+            if (spinKabEl && Number(spinKabEl.value) < chosenCount) spinKabEl.value = String(chosenCount);
+            if (spinKabCp6 && Number(spinKabCp6.value) < chosenCount) spinKabCp6.value = String(chosenCount);
+            syncSpinPlanToUI();
+            updateCapacityAdvisorUI();
+          });
+        });
+        document.getElementById('btnClearExtraCities')?.addEventListener('click', () => {
+          extraIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+          syncSpinPlanToUI();
+          updateCapacityAdvisorUI();
+        });
+      })();
+
+      function findWilayahAndDaerahById(daerahId) {
+        for (const w of LOCALSPIN_REGIONS) {
+          const found = (w.daerahList || []).find((d) => d.id === daerahId);
+          if (found) return { wilayahObj: w, daerahObj: found };
+        }
+        return null;
+      }
 
       function getSelectedWilayahObj() {
         return LOCALSPIN_REGIONS.find((w) => w.id === selectWilayah.value) || LOCALSPIN_REGIONS[0];
@@ -2089,45 +2172,61 @@
         const w = getSelectedWilayahObj();
         const d = getSelectedDaerahObj();
         const daerahList = Array.isArray(w.daerahList) ? w.daerahList : [d];
-        const kabKotaCount = Math.max(
-          1,
-          Math.min(daerahList.length, Number(document.getElementById('inputSpinKabKotaCount')?.value) || 1)
-        );
         const defaultSpinPerKec = Math.max(
           1,
-          Math.min(50, Number(document.getElementById('inputSpinPerKecamatan')?.value) || 1)
+          Math.min(200, Number(document.getElementById('inputSpinPerKecamatan')?.value) || 1)
         );
         const quotaPerKabKota = Math.max(
           0,
-          Math.min(250, Number(document.getElementById('inputMaxSpinPerKabKota')?.value) || 0)
+          Math.min(1000, Number(document.getElementById('inputMaxSpinPerKabKota')?.value) || 0)
         );
 
-        // Selected Kota/Kabupaten first, followed by other Kota/Kabupaten in the same Province
-        const activeDaerahs = [d];
+        // Kota #1 (utama) + hingga 3 kota tambahan (total max 4 kota pilihan spesifik)
+        const activeEntries = [{ wilayahObj: w, daerahObj: d }];
+        const seenDaerahIds = new Set([d.id]);
+        ['selectExtraDaerah2', 'selectExtraDaerah3', 'selectExtraDaerah4'].forEach((elId) => {
+          const val = document.getElementById(elId)?.value || '';
+          if (val && !seenDaerahIds.has(val)) {
+            const pair = findWilayahAndDaerahById(val);
+            if (pair) {
+              activeEntries.push(pair);
+              seenDaerahIds.add(val);
+            }
+          }
+        });
+
+        const kabKotaCount = Math.max(
+          activeEntries.length,
+          Math.min(daerahList.length, Number(document.getElementById('inputSpinKabKotaCount')?.value) || 1)
+        );
+
         for (const cand of daerahList) {
-          if (activeDaerahs.length >= kabKotaCount) break;
-          if (cand.id !== d.id) activeDaerahs.push(cand);
+          if (activeEntries.length >= kabKotaCount) break;
+          if (!seenDaerahIds.has(cand.id)) {
+            activeEntries.push({ wilayahObj: w, daerahObj: cand });
+            seenDaerahIds.add(cand.id);
+          }
         }
 
         const checkedPrimaryInputs = Array.from(kecamatanContainer.querySelectorAll('input[type="checkbox"]:checked'));
         const rawPool = [];
 
-        activeDaerahs.forEach((daerahObj, dIdx) => {
+        activeEntries.forEach(({ wilayahObj, daerahObj }, dIdx) => {
           const daerahEntries = [];
           if (dIdx === 0) {
             checkedPrimaryInputs.forEach((chk) => {
               const qty = Math.max(
                 1,
-                Math.min(50, Number((chk._spinQtyInput && chk._spinQtyInput.value) || defaultSpinPerKec) || defaultSpinPerKec)
+                Math.min(200, Number((chk._spinQtyInput && chk._spinQtyInput.value) || defaultSpinPerKec) || defaultSpinPerKec)
               );
               for (let s = 1; s <= qty; s++) {
                 daerahEntries.push({
-                  wilayah: w.wilayah,
+                  wilayah: wilayahObj.wilayah,
                   jenisDaerah: daerahObj.jenis,
                   kotaKabupaten: daerahObj.nama,
                   labelKotaKabupaten: daerahObj.labelLengkap,
                   kecamatan: chk.value,
-                  konteksWilayah: w.karakteristikWilayah,
+                  konteksWilayah: wilayahObj.karakteristikWilayah,
                   konteksDaerah: daerahObj.konteksDaerah,
                   konteksKecamatan: chk.dataset.konteks || `kawasan strategis di Kecamatan ${chk.value}`
                 });
@@ -2137,12 +2236,12 @@
             (daerahObj.kecamatan || []).forEach((kecObj) => {
               for (let s = 1; s <= defaultSpinPerKec; s++) {
                 daerahEntries.push({
-                  wilayah: w.wilayah,
+                  wilayah: wilayahObj.wilayah,
                   jenisDaerah: daerahObj.jenis,
                   kotaKabupaten: daerahObj.nama,
                   labelKotaKabupaten: daerahObj.labelLengkap,
                   kecamatan: kecObj.nama,
-                  konteksWilayah: w.karakteristikWilayah,
+                  konteksWilayah: wilayahObj.karakteristikWilayah,
                   konteksDaerah: daerahObj.konteksDaerah,
                   konteksKecamatan: kecObj.konteks || `kawasan strategis di Kecamatan ${kecObj.nama}`
                 });
@@ -2150,7 +2249,7 @@
             });
           }
 
-          const kabKey = `${w.wilayah}::${daerahObj.labelLengkap}`;
+          const kabKey = `${wilayahObj.wilayah}::${daerahObj.labelLengkap}`;
           const customQuota = Number(customKabKotaQuotas[kabKey]) || 0;
           const effectiveQuota = customQuota > 0 ? customQuota : quotaPerKabKota;
 
@@ -2170,10 +2269,10 @@
           rawPool.push(...daerahEntries);
         });
 
-        // Cap or expand if honorManualMax is requested (e.g. user manually entered Target Jumlah Artikel)
-        let finalPool = rawPool.slice(0, 250);
+        // Cap or expand up to 2000 articles
+        let finalPool = rawPool.slice(0, 2000);
         if (honorManualMax && finalPool.length > 0) {
-          const manualTarget = Math.min(250, Math.max(1, Number(inputMaxArticlesToGen.value) || finalPool.length));
+          const manualTarget = Math.min(2000, Math.max(1, Number(inputMaxArticlesToGen.value) || finalPool.length));
           if (manualTarget < finalPool.length) {
             finalPool = finalPool.slice(0, manualTarget);
           } else if (manualTarget > finalPool.length) {
@@ -2254,7 +2353,7 @@
                           class="form-control kab-quota-input"
                           data-kab-key="${kabKey.replace(/"/g, '&quot;')}"
                           min="1"
-                          max="250"
+                          max="1000"
                           value="${kab.spinCount}"
                           title="Ubah berapa kali kuota spin untuk ${kab.label}"
                           style="width: 62px; height: 26px; padding: 2px 5px; font-size: 0.76rem; font-weight: 700; text-align: center;"
@@ -2272,7 +2371,7 @@
             listEl.querySelectorAll('.kab-quota-input').forEach((inp) => {
               inp.addEventListener('change', (ev) => {
                 const k = ev.target.dataset.kabKey;
-                const val = Math.max(1, Math.min(250, Number(ev.target.value) || 1));
+                const val = Math.max(1, Math.min(1000, Number(ev.target.value) || 1));
                 ev.target.value = String(val);
                 if (k) customKabKotaQuotas[k] = val;
                 syncSpinPlanToUI();
@@ -3616,7 +3715,7 @@ ${expandBlobUrlsForExport(art.htmlContent)}
       });
 
       document.getElementById('inputSpinPerKecamatan')?.addEventListener('change', (e) => {
-        const v = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+        const v = Math.max(1, Math.min(200, Number(e.target.value) || 1));
         e.target.value = String(v);
         const cp6El = document.getElementById('inputSpinPerKecCp6');
         if (cp6El) cp6El.value = String(v);
@@ -3627,7 +3726,7 @@ ${expandBlobUrlsForExport(art.htmlContent)}
       });
 
       document.getElementById('inputSpinPerKecCp6')?.addEventListener('change', (e) => {
-        const v = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+        const v = Math.max(1, Math.min(200, Number(e.target.value) || 1));
         e.target.value = String(v);
         const cp1El = document.getElementById('inputSpinPerKecamatan');
         if (cp1El) cp1El.value = String(v);
@@ -3638,7 +3737,7 @@ ${expandBlobUrlsForExport(art.htmlContent)}
       });
 
       document.getElementById('inputMaxSpinPerKabKota')?.addEventListener('change', (e) => {
-        const v = Math.max(0, Math.min(250, Number(e.target.value) || 0));
+        const v = Math.max(0, Math.min(1000, Number(e.target.value) || 0));
         e.target.value = String(v);
         customKabKotaQuotas = {};
         syncSpinPlanToUI();
@@ -4792,15 +4891,56 @@ if __name__ == '__main__':
         }
       });
 
+      function autoApplyKeywordResearchToStudio(parsed, primaryKw, mainSeed) {
+        if (!parsed) return;
+        // 1. Sync checked checklist items into 1B-2 Keyword Khusus, Semantic & Entities inputs
+        syncCheckedKeywordsToQuizInputs();
+
+        // 2. Auto-fill Judul Gambar & Spintax Alt-Text Gambar di Checkpoint 2
+        const topSec = (parsed.secondary && parsed.secondary[0]) || primaryKw;
+        const semList = (parsed.semantic && parsed.semantic.length ? parsed.semantic : ['profesional', 'bergaransi', 'terpercaya']).slice(0, 4);
+        const topEnt = (parsed.entities && parsed.entities[0]) || 'Layanan Resmi';
+        if (inputImageTitlePattern) {
+          inputImageTitlePattern.value = `{{topik}} (${topSec}) — Dokumentasi #{{nomor_gambar}} Kecamatan {{kecamatan}}, {{label_kota_kabupaten}}`;
+        }
+        if (inputImageAlt) {
+          const semSpin = semList.map((s) => String(s).trim()).filter(Boolean).join('|');
+          inputImageAlt.value = `{Dokumentasi pengerjaan|Tim teknisi lapangan|Proses layanan|Standar kerja profesional} {{topik}} {${semSpin}} #{{nomor_gambar}} di Kecamatan {{kecamatan}}, {{label_kota_kabupaten}} (${topEnt})`;
+        }
+
+        // 3. Auto-fill Pilihan Parameter Konfigurasi Artikel di 1B-2 (dari output mini-prompt atau deteksi topik)
+        const cfg = parsed.config || {};
+        const lenEl = document.getElementById('quizArticleLength');
+        const typeEl = document.getElementById('quizArticleType');
+        const intentEl = document.getElementById('quizSearchIntent');
+        const styleEl = document.getElementById('quizWritingStyle');
+        const toneEl = document.getElementById('quizTone');
+        if (lenEl && cfg.articleLength) lenEl.value = cfg.articleLength;
+        if (typeEl && cfg.articleType) typeEl.value = cfg.articleType;
+        if (intentEl && cfg.searchIntent) intentEl.value = cfg.searchIntent;
+        if (styleEl && cfg.writingStyle) styleEl.value = cfg.writingStyle;
+        if (toneEl && cfg.tone) toneEl.value = cfg.tone;
+
+        // 4. Sinkronkan Keyword Awal & Artikel Utama ke Prompt Chatbot (CP 4)
+        const qpk = document.getElementById('quizPrimaryKeyword');
+        if (qpk && qpk.value.trim()) inputTopic.value = qpk.value.trim();
+        if (mainSeed && mainSeed.trim() && !textareaRawMainArticle.value.trim()) {
+          textareaRawMainArticle.value = mainSeed.trim();
+        }
+        saveFormIntoActiveProject();
+        if (typeof refreshPromptOutputUI === 'function') refreshPromptOutputUI();
+      }
+
       document.getElementById('btnAutoSuggestKeywords')?.addEventListener('click', () => {
         const primaryKw = document.getElementById('quizPrimaryKeyword')?.value || inputTopic.value || 'Layanan Profesional';
         const mainSeed = document.getElementById('quizMainArticleSeed')?.value || textareaRawMainArticle.value || '';
         const suggested = suggestLocalKeywordsAndEntities(primaryKw, mainSeed);
         renderKeywordChecklistBuckets(suggested);
+        autoApplyKeywordResearchToStudio(suggested, primaryKw, mainSeed);
         const st = document.getElementById('kwMiniPromptStatus');
         if (st) {
           st.style.color = '#1d4ed8';
-          st.textContent = '⚡ Pilihan Keyword Khusus, Semantic Keyword & Related Entities berhasil diekstrak! Silakan centang lalu klik Simpan Checklist.';
+          st.textContent = '⚡ Keyword Khusus, Semantic, Entities, Judul Gambar & Alt-Text CP 2, serta Parameter Konfigurasi otomatis terisi!';
         }
       });
 
@@ -4810,10 +4950,11 @@ if __name__ == '__main__':
         const mainSeed = document.getElementById('quizMainArticleSeed')?.value || textareaRawMainArticle.value || '';
         const parsed = parseKeywordResearchIntoChecklist(rawPaste, primaryKw, mainSeed);
         renderKeywordChecklistBuckets(parsed);
+        autoApplyKeywordResearchToStudio(parsed, primaryKw, mainSeed);
         const st = document.getElementById('kwMiniPromptStatus');
         if (st) {
           st.style.color = '#166534';
-          st.textContent = `✓ Berhasil mengeluarkan ${parsed.secondary.length} Keyword Khusus, ${parsed.semantic.length} Semantic Keywords & ${parsed.entities.length} Related Entities!`;
+          st.textContent = `✓ Berhasil! ${parsed.secondary.length} Keyword Khusus, ${parsed.semantic.length} Semantic, ${parsed.entities.length} Entities + Judul/Alt Gambar CP 2 + Parameter Konfigurasi & Prompt Chatbot otomatis diperbarui!`;
         }
       });
 
@@ -4873,6 +5014,23 @@ if __name__ == '__main__':
 
       document.getElementById('btnBridgeChecklistToPrompt')?.addEventListener('click', (e) => {
         applyChecklistAndBridgeToPrompt(e.currentTarget || document.getElementById('btnBridgeChecklistToPrompt'));
+      });
+
+      // Spin ke-2: Perubahan pada pilihan Parameter Konfigurasi Artikel langsung masuk ke Output Prompt Chatbot (CP 4)
+      [
+        'quizArticleLength',
+        'quizArticleType',
+        'quizSearchIntent',
+        'quizWritingStyle',
+        'quizTone',
+        'quizSecondaryKeywords',
+        'quizSemanticKeywords',
+        'quizRelatedEntities'
+      ].forEach((id) => {
+        document.getElementById(id)?.addEventListener('change', () => {
+          saveFormIntoActiveProject();
+          if (typeof refreshPromptOutputUI === 'function') refreshPromptOutputUI();
+        });
       });
 
       // ==========================================================
